@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On-screen controls editor (com.oxydroid.controls, derived from Zomdroid). Readable names for
+     element types, input types, icons, styles and the words inside binding names (see
+     ControlLabels). Layouts keep storing the enum names; only the labels change. Keys, symbols and
+     gamepad button names stay as printed on the hardware. -->
+<resources>
+    <string name="ctl_type_stick">摇杆（手柄）</string>
+    <string name="ctl_type_stick_wasd">摇杆（WASD 键）</string>
+    <string name="ctl_type_stick_mouse">摇杆（鼠标）</string>
+    <string name="ctl_type_dpad">方向键</string>
+    <string name="ctl_type_button_rect">按钮（矩形）</string>
+    <string name="ctl_type_button_circle">按钮（圆形）</string>
+    <string name="ctl_type_touchpad">触控板（鼠标）</string>
+    <string name="ctl_type_scroll_bar">滚动条（鼠标滚轮）</string>
+    <string name="ctl_type_radial_menu">环形菜单</string>
+    <string name="ctl_input_mnk">键盘与鼠标</string>
+    <string name="ctl_input_gamepad">手柄</string>
+    <string name="ctl_icon_none">无图标</string>
+    <string name="ctl_style_outline">描边</string>
+    <string name="ctl_style_filled">填充</string>
+    <string name="ctl_style_glass">毛玻璃</string>
+    <string name="ctl_style_console">控制台</string>
+    <string name="ctl_key_space">空格</string>
+    <string name="ctl_key_left">左 %1$s</string>
+    <string name="ctl_key_right">右 %1$s</string>
+    <string name="ctl_mouse_left">左键单击</string>
+    <string name="ctl_mouse_right">右键单击</string>
+    <string name="ctl_mouse_middle">中键单击</string>
+    <string name="ctl_mouse_button">鼠标按键 %1$s</string>
+    <string name="ctl_mouse_wheel_up">滚轮上滚</string>
+    <string name="ctl_mouse_wheel_down">滚轮下滚</string>
+    <string name="ctl_ui_toggle_overlay">显示/隐藏屏幕控制</string>
+    <string name="ctl_ui_toggle_keyboard">显示/隐藏键盘</string>
+    <string name="ctl_pad_left_stick">左摇杆</string>
+    <string name="ctl_pad_right_stick">右摇杆</string>
+    <string name="ctl_pad_left_stick_press">左摇杆按下（L3）</string>
+    <string name="ctl_pad_right_stick_press">右摇杆按下（R3）</string>
+    <string name="ctl_pad_axis">%1$s（轴）</string>
+    <string name="ctl_pad_dpad">方向键 %1$s</string>
+    <string name="controls_editor_add_element">添加控制元素</string>
+    <string name="controls_editor_instructions">点击元素进行编辑，拖动可移动位置。长按空白处（或点击“添加”）可添加元素。离开编辑器时会自动保存修改。</string>
+    <string name="controls_editor_vkbd_loaded">已加载键盘与触控板布局</string>
+    <string name="controls_editor_gamepad_loaded">已加载手柄布局</string>
+    <string name="control_element_scale">大小</string>
+    <string name="control_element_opacity">不透明度</string>
+    <string name="control_element_opacity_all">应用到全部</string>
+    <string name="control_element_sensitivity">灵敏度</string>
+    <string name="control_element_tap_click">轻触 = 左键单击</string>
+    <string name="control_element_drag_look">拖动转动视角</string>
+    <string name="control_element_drag_look_touchpad">类似触控板：视角跟随手指移动（移动鼠标；使用手柄布局时，游戏提示可能切换为键盘）</string>
+    <string name="control_element_floating">浮动摇杆</string>
+    <string name="control_element_float_zone">区域大小</string>
+    <string name="control_element_text">文字</string>
+    <string name="control_element_text_empty">空</string>
+    <string name="control_element_toggle">开关</string>
+    <string name="control_element_icon">图标</string>
+    <string name="control_element_style">样式</string>
+    <string name="control_element_custom_icon">自定义图标…</string>
+    <string name="control_element_icon_no_tint">保留原始颜色</string>
+    <string name="control_element_custom_icon_select_button">请先选择一个按钮</string>
+    <string name="control_element_custom_icon_failed">无法加载图片</string>
+    <string name="control_element_input_type">输入类型</string>
+    <string name="control_element_bindings">按键绑定</string>
+    <string name="control_element_binding_left">左</string>
+    <string name="control_element_binding_up">上</string>
+    <string name="control_element_binding_right">右</string>
+    <string name="control_element_binding_down">下</string>
+    <string name="control_element_stick_binding">摇杆</string>
+    <string name="editor_grid_on">网格：开</string>
+    <string name="editor_grid_off">网格：关</string>
+    <string name="controls_exported">控制布局已导出</string>
+    <string name="controls_export_failed">导出失败：%1$s</string>
+    <string name="controls_imported">控制布局已导入到 %1$s。重启游戏后生效。</string>
+    <string name="controls_import_failed">导入失败：%1$s</string>
+</resources>

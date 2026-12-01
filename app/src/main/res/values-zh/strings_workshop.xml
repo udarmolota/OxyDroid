@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Steam Workshop browser (WorkshopFragment, fragment_workshop.xml). -->
+<resources>
+    <string name="workshop_open_a_mod">点击模组上的 ↓ 把它加入队列。</string>
+    <string name="workshop_add_to_queue">加入队列</string>
+    <string name="workshop_remove_from_queue">移除</string>
+    <string name="workshop_item_id">创意工坊物品 %1$d</string>
+    <string name="workshop_download_queue">下载</string>
+    <string name="workshop_download_n">下载（%1$d）</string>
+    <string name="workshop_download_busy">已有一个 Steam 下载任务正在进行。请等它完成。</string>
+    <string name="workshop_download_title">下载 %1$d 个物品？</string>
+    <string name="workshop_signin_message">%1$s\n\n模组会以 ZIP 保存在 Download/OxyDroid，然后安装到实例。无需登录 Steam。</string>
+    <string name="workshop_download_many">⚠ 这是 %1$d 个模组。它们只能逐个下载，可能要很久，也会占用大量存储空间。</string>
+    <string name="workshop_continue">继续</string>
+    <string name="workshop_text_smaller">缩小文字</string>
+    <string name="workshop_text_larger">放大文字</string>
+    <string name="workshop_offline">无法连接 Steam。创意工坊只能在线使用。</string>
+    <string name="workshop_retry">重试</string>
+</resources>

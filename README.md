@@ -36,7 +36,7 @@ graphics, sound, mods and DLC.
 - ✔️ **ASTC texture conversion** for Mali and other GPUs without PC texture formats
 - ✔️ **Multiple instances**, each with its own colonies, settings and controls
 - ✔️ **Save / settings / controls / DLC import & export** as ZIPs
-- ✔️ **In-app wiki** in English, Russian, Spanish and Portuguese
+- ✔️ **In-app wiki** in English, Russian, Spanish, Portuguese and Chinese
 - ✔️ **On-screen keyboard** — name colonies and duplicants (Latin letters)
 - ✔️ **Report a bug** — logs and device info in one ZIP
 

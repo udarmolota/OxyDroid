@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百科</title>
+    <style>
+        /* One size below the WebView default (16px): long pages read better a little smaller. */
+        body {
+            font-size: 15px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                color: #E2E2E9;
+            }
+
+            a {
+                color: #8AB4F8;
+            }
+        }
+
+        code {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        li {
+            margin-bottom: 0.3em;
+        }
+    </style>
+</head>
+<body>
+<ul>
+    <li><a href="#quick-start">快速开始</a></li>
+    <li>
+        <a href="#get-game">获取游戏</a>
+        <ol>
+            <li><a href="#steam-in-app">在应用内从 Steam 获取</a></li>
+            <li><a href="#gog">从 GOG 获取</a></li>
+            <li><a href="#zip-archive">从 .zip 压缩包获取</a></li>
+        </ol>
+    </li>
+    <li><a href="#simdll">模拟文件（SimDLL）</a></li>
+    <li><a href="#dlc">DLC</a></li>
+    <li><a href="#mods">模组</a></li>
+    <li><a href="#controls">操作</a></li>
+    <li><a href="#saves">存档与 Steam 云</a></li>
+    <li><a href="#achievements">Steam 成就</a></li>
+    <li><a href="#picture">画面与帧率</a></li>
+    <li><a href="#performance">性能与发热</a></li>
+    <li><a href="#known-issues">已知问题</a></li>
+    <li><a href="#report">反馈问题</a></li>
+</ul>
+
+<hr>
+
+<section id="quick-start">
+    <h2>快速开始</h2>
+    <p>
+        OxyDroid 是一个启动器：它在 Android 上运行<b>你自己的一份</b>《缺氧》。
+        游戏本体不包含在应用里。
+    </p>
+    <ol>
+        <li>要运行游戏，你需要自己拥有游戏，例如在 <b>Steam</b>（或
+            <a href="#gog">GOG</a>）上购买。OxyDroid 以<b>原生</b>方式运行游戏的
+            <b>Linux</b> 版：Unity 自带的 Android 播放器用 Vulkan 绘制画面，游戏的代码跑在 ARM64 版 Mono 上。</li>
+        <li>把游戏导入应用。用 Steam 时，点击底栏的<b>游戏</b>，登录并下载，实例会自动创建。
+            其他方式请见<a href="#get-game">获取游戏</a>。</li>
+        <li><b>实例</b>就是一份已安装的游戏副本。每个实例在主界面上各有一张卡片，
+            自己的设置放在<b>齿轮图标</b>后面。</li>
+        <li>点击卡片上的 <b>▶</b>。实例的首次启动会稍慢一些，因为游戏要准备自己的文件
+            （部分手机上还会转换一次纹理，见<a href="#picture">画面与帧率</a>）。</li>
+    </ol>
+    <p>
+        你需要 Android 11 或更高版本、支持 Vulkan 的 64 位手机，首次安装大约需要 8 GB 空闲空间
+        （安装完成后一个实例约占 3.5 GB）。
+        最低要求：骁龙 865 / 天玑 1000–1100 级别。推荐：骁龙 8 Gen 1 / 天玑 8100 或更新。
+        更弱的手机也许能启动游戏，但不在支持范围内。
+    </p>
+    <p>某个界面顶部的 <b>?</b> 会打开本页，并定位到该界面对应的部分。</p>
+    <p>遇到问题？见<a href="#report">反馈问题</a>。</p>
+</section>
+
+<hr>
+
+<section id="get-game">
+    <h2>获取游戏</h2>
+    <p>
+        OxyDroid 需要当前版本的《缺氧》<b>Linux 版</b>。
+        更旧的版本、Windows 版或二次打包的版本都无法运行。请从下面几种方式中选择一种。
+    </p>
+
+    <section id="steam-in-app">
+        <h3>1. 在应用内从 Steam 获取</h3>
+        <ol>
+            <li>点击底栏的<b>游戏</b>，切换到<b>游戏</b>标签。</li>
+            <li>用你的 Steam 账户登录。登录需在 <b>Steam 手机</b> App 中授权，因此那边的 Steam Guard 必须开启；
+                不支持 Steam Guard 验证码。你的登录信息只会发送给 Steam，绝不会被保存。</li>
+            <li>点击<b>下载</b>。实例会自动创建，包含 Linux 版、从 macOS 版借用的那一个文件
+                （<a href="#simdll">SimDLL</a>），以及你的账户拥有的 DLC。</li>
+            <li>下载完成后，游戏会额外打包成备份副本存放在 <b>Download/OxyDroid</b>
+                （需要<b>所有文件访问权限</b>）。进度条到 100% 之后这一步才开始，需要几分钟：
+                请保持应用打开。以后可以直接用那个 ZIP 创建更多实例，无需重新下载。</li>
+            <li>如果下载中断，用相同的实例名称重新开始即可，下载会从中断处继续。</li>
+        </ol>
+    </section>
+
+    <section id="gog">
+        <h3>2. 从 GOG 获取</h3>
+        <ol>
+            <li>侧边菜单 → <b>从 GOG 下载</b>。</li>
+            <li>在 GOG 自己的页面上登录。OxyDroid 绝不会看到你的密码。</li>
+            <li>应用会在你的 GOG 游戏库里查找《缺氧》，并提供它的 Linux 安装程序。
+                安装程序会保存到 <b>Download/OxyDroid</b>。</li>
+            <li>点击<b>创建实例</b>：游戏会直接从安装程序中取出。</li>
+        </ol>
+        <p>
+            如果 GOG 版本没有用于原生模拟的 macOS 文件，GOG 副本会以模拟方式运行模拟
+            （见<a href="#simdll">模拟文件</a>）。另外 GOG 的游戏更新有时会落后于 Steam；
+            应用不支持的版本将无法启动。
+        </p>
+    </section>
+
+    <section id="zip-archive">
+        <h3>3. 从 .zip 压缩包获取</h3>
+        <p>
+            如果你电脑上已经有游戏的 Linux 版，把它的文件夹打包成 ZIP，复制到手机，
+            再在主界面用 <b>+</b> 添加。
+        </p>
+        <p>要在电脑上下载 Linux 版，请使用自己 Steam 客户端的控制台：</p>
+        <ol>
+            <li>在浏览器中打开 <code>steam://open/console</code>。</li>
+            <li>运行 <code>download_depot 457140 457143</code>（Linux 版），如果需要原生模拟，
+                再运行 <code>download_depot 457140 457142</code>（macOS 版）。Steam 会告诉你保存在哪里。</li>
+            <li>把 Linux 版的文件夹打包成 ZIP，复制到手机，再用 <b>+</b> 添加。</li>
+        </ol>
+        <p>
+            如果 ZIP 里没有 macOS 版 SimDLL，游戏仍然可以运行，只是模拟部分走模拟执行。
+            该文件随时都可以补上（见下文）。如果应用提示<b>这份副本缺少游戏文件</b>，
+            说明这个 ZIP 不是完整的当前 Linux 版。
+        </p>
+    </section>
+</section>
+
+<hr>
+
+<section id="simdll">
+    <h2>模拟文件（SimDLL）</h2>
+    <p>
+        《缺氧》用一个独立的库 SimDLL 计算气体、液体和温度，它会针对每个平台分别编译。
+        Linux 版只提供 Intel/AMD 处理器的版本，而<b>macOS 版</b>还提供 ARM 处理器的版本——就像手机一样，
+        因此 OxyDroid 可以<b>原生</b>运行它。
+    </p>
+    <ul>
+        <li><b>有 macOS 文件时</b>（Steam 下载会自带）：模拟是原生的。</li>
+        <li><b>没有时</b>：Linux 文件在模拟环境下运行。游戏能启动、能玩，但模拟更慢，
+            殖民地大或加速时尤其明显。启动前应用会提示：<b>开始</b>以模拟方式运行，
+            <b>添加文件</b>可以选用 macOS 文件。</li>
+        <li>模拟也会更吃 CPU，手机升温更快。锁定 60 FPS 时，Galaxy S25 Ultra 能稳定在 60 帧，
+            但玩约 25 分钟后手机会发烫，帧率可能暂时掉到 35–48，直到降温。</li>
+    </ul>
+    <p>
+        实例设置 → <b>附加文件</b>会显示当前用的是哪一个，也可以在那里补上 macOS 文件。
+        可以是文件本身
+        （<code>OxygenNotIncluded.app/Contents/PlugIns/SimDLL.bundle/Contents/MacOS/SimDLL</code>），
+        也可以是 macOS 版游戏、<code>OxygenNotIncluded.app</code> 或 <code>SimDLL.bundle</code> 的 ZIP。
+        它必须与 Linux 文件来自同一个游戏版本。
+    </p>
+</section>
+
+<hr>
+
+<section id="dlc">
+    <h2>DLC</h2>
+    <p>
+        你的 Steam 账户拥有的 DLC（Spaced Out! 及各资料包）在 OxyDroid 中可以正常使用。
+        从 Steam 下载游戏时会自动带上它们。对于用其他方式创建的实例：
+    </p>
+    <ol>
+        <li>底栏<b>游戏</b> → 标签<b>DLC</b> → 登录 → <b>下载我的 DLC</b>。</li>
+        <li>DLC 内容会打包成一个 ZIP 保存在 <b>Download/OxyDroid</b>
+            （<code>OxygenNotIncluded_DLC_…_build….zip</code>）。</li>
+        <li><b>把下载好的 DLC 添加到实例</b>。以后新建实例时，用同一个文件和
+            <b>从 ZIP 添加 DLC…</b>即可。</li>
+    </ol>
+    <p>这个 ZIP 应当与实例的游戏版本一致：文件名里就写着版本号。</p>
+    <p>底栏<b>导入</b> → <b>DLC</b>：把 DLC 压缩包装入所选实例，或把实例的 DLC 导出成一个压缩包，供其他实例或手机使用。</p>
+</section>
+
+<hr>
+
+<section id="mods">
+    <h2>模组</h2>
+    <p>
+        《缺氧》和在电脑上一样，用自带的加载器加载模组，带代码的模组（DLL）同样可用。
+        模组不需要登录 Steam。
+    </p>
+    <h3>从 Steam 创意工坊获取</h3>
+    <ol>
+        <li>侧边菜单 → <b>Steam 创意工坊</b>：游戏自己的创意工坊，带 Steam 的搜索功能。</li>
+        <li>用模组卡片上的按钮（或模组页面上的按钮）把模组加入队列。</li>
+        <li><b>下载（N）</b>会打开“游戏”页的<b>模组</b>标签并填好这些模组。
+            点击<b>下载模组</b>：每个模组都会以 ZIP 保存在 <b>Download/OxyDroid</b>。</li>
+        <li><b>把下载好的模组安装到实例</b>。</li>
+    </ol>
+    <p>你也可以自己在“模组”标签里粘贴创意工坊链接或 ID。</p>
+    <h3>从 ZIP 导入</h3>
+    <p>
+        底栏<b>模组</b> → <b>从 zip 安装模组</b>。一个模组、多个模组，或电脑上 mods 文件夹的副本都可以。
+    </p>
+    <h3>启用与加载顺序</h3>
+    <ul>
+        <li>新导入的模组会在下次启动游戏时<b>自动启用</b>。游戏可能会自行重启一次以便加载它们。</li>
+        <li><b>模组</b>界面显示的是游戏自己的列表，按加载顺序排列：可以启用或停用模组、
+            上下移动、删除。请在游戏未运行时修改。</li>
+        <li>每个模组下面会显示它支持的最新游戏版本：<b>绿色</b>表示你的游戏版本不低于它，
+            <b>红色</b>表示游戏版本太旧；旁边还有模组自身的版本号。</li>
+        <li>在游戏内修改模组时，游戏会自行重启。</li>
+    </ul>
+</section>
+
+<hr>
+
+<section id="controls">
+    <h2>操作</h2>
+    <h3>直接在屏幕上</h3>
+    <ul>
+        <li><b>一根手指</b>使用当前选中的工具：轻触相当于单击，拖动相当于按住左键拖动
+            （挖掘、建造、清洁等所有区域工具）。</li>
+        <li><b>长按</b>：相当于右键。</li>
+        <li><b>两根手指</b>拖动地图；<b>双指捏合</b>缩放。</li>
+    </ul>
+    <h3>屏幕控制</h3>
+    <ul>
+        <li><b>触控板</b>（右下角）：像笔记本触控板一样移动鼠标指针；在上面轻触一下，
+            会在指针所在位置单击。</li>
+        <li><b>浮动摇杆</b>（左下角）：控制视角移动。它的整个感应区域（那块淡淡的区域）都会接收触摸：
+            手指放在区域内任意位置，摇杆就会出现在手指下方。该区域内的触摸不会传到游戏里。</li>
+        <li>按钮：左右键、Esc、暂停、速度、缩放、键盘（<b>KB</b>），以及一个隐藏所有按钮的按钮。</li>
+    </ul>
+    <p>
+        侧边菜单 → <b>编辑屏幕控制</b>可以调整布局：位置、大小、不透明度、浮动摇杆的感应区域、
+        触控板灵敏度，以及触控板是否显示边框和文字。
+        <b>按钮图标</b>可以给按钮换上整套图标。
+    </p>
+</section>
+
+<hr>
+
+<section id="saves">
+    <h2>存档与 Steam 云</h2>
+    <h3>Steam 云</h3>
+    <p>侧边菜单 → <b>Steam 云存档</b>，选择实例并登录。</p>
+    <ul>
+        <li><b>来自云端</b>：账户里的每个殖民地都会下载到手机。手机上已有的同名殖民地会先
+            保留一份备份副本，再被覆盖。</li>
+        <li><b>发送到云端</b>：选择要上传的殖民地（每个都会显示上次存档的日期）。
+            它们会放到电脑版游戏读取的位置。如果云端保存的是另一个版本，会询问你一次；
+            云端的内容永远不会被删除。发送前请先关闭电脑上的游戏。</li>
+    </ul>
+    <h3>导入与导出</h3>
+    <p>
+        底栏<b>导入</b>：把实例的存档、游戏设置、控制和模组以 ZIP 文件导出，再导回来。
+    </p>
+</section>
+
+<hr>
+
+<section id="achievements">
+    <h2>Steam 成就</h2>
+    <p>
+        你获得的成就保存在手机上。侧边菜单 → <b>Steam 成就</b> → <b>与 Steam 同步</b>会把新成就
+        发送到你的账户，并把账户里的成就取回。游戏不需要运行。
+    </p>
+</section>
+
+<hr>
+
+<section id="picture">
+    <h2>画面与帧率</h2>
+    <ul>
+        <li><b>渲染分辨率</b>（实例设置）：游戏按低于屏幕分辨率的尺寸绘制，画面再被放大。
+            调低意味着更快、更凉快。</li>
+        <li><b>帧率</b>：默认约 60。《缺氧》在 60 以上几乎没有收益，而更高的帧率会让手机一直满载。</li>
+        <li><b>纹理</b>：游戏纹理是为电脑显卡准备的。在不支持这些格式的 GPU 上（Mali、PowerVR），
+            会在实例首次启动前转换一次，并有进度窗口提示。新实例还会使用游戏自带的低分辨率纹理，
+            以及为手机屏幕准备的更大界面。</li>
+        <li><b>Vulkan 兼容模式</b>：保持“自动”即可。需要它的 GPU 会自动开启。</li>
+    </ul>
+</section>
+
+<hr>
+
+<section id="performance">
+    <h2>性能与发热</h2>
+    <p>
+        《缺氧》是个重负载游戏：它的模拟会占用所有核心。手机发热后会自行降频，帧率也随之下降。
+    </p>
+    <ul>
+        <li>把帧率保持在约 60，手机发热时再调低渲染分辨率。</li>
+        <li>关掉其他应用：游戏大约需要 2–3 GB 内存。</li>
+        <li>在支持的机型上，OxyDroid 会请求 Android 把游戏留在大核上运行（性能提示）；
+            不支持的机型上，则把游戏最繁忙的线程绑定到大核。</li>
+        <li>原生模拟（macOS 版 SimDLL）比模拟执行的版本轻好几倍。</li>
+    </ul>
+    <p>给测试者：实例设置 → 环境变量：</p>
+    <ul>
+        <li><code>OXYDROID_ADPF=0</code> 关闭性能提示。</li>
+        <li><code>OXYDROID_PIN_BIG=0</code> 关闭线程绑定，<code>=1</code> 则即使有提示也绑定。</li>
+        <li><code>OXYDROID_SIMDLL=x86</code> 即使有 macOS 文件也用模拟方式运行模拟部分。</li>
+    </ul>
+</section>
+
+<hr>
+
+<section id="known-issues">
+    <h2>已知问题</h2>
+    <ul>
+        <li>屏幕键盘只能输入拉丁字母。</li>
+        <li>双指捏合缩放比较慢。</li>
+        <li>游戏的片头视频不会播放。</li>
+        <li>低于最低要求的手机和 Mali GPU 目前的测试还很少，欢迎反馈。</li>
+        <li>游戏长时间留在后台时，Android 可能会把它关闭。</li>
+    </ul>
+</section>
+
+<hr>
+
+<section id="report">
+    <h2>反馈问题</h2>
+    <p>
+        侧边菜单 → <b>报告问题</b>会把游戏自身的日志、启动器日志和你手机的信息打包成一个 ZIP，
+        可以通过邮件发送，也可以保存为文件。问题发生后请尽快发送：日志只保留最近几次运行。
+        反馈里还会逐分钟显示帧率、最繁忙的线程和手机温度状态，所以即使只是“有点卡”，也能看出原因。
+    </p>
+    <p>问题反馈：<a href="https://github.com/udarmolota/OxyDroid/issues">github.com/udarmolota/OxyDroid/issues</a></p>
+</section>
+</body>
+</html>
