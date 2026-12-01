@@ -12,8 +12,10 @@ and struct returns use the right registers. Answers that differ from zero live i
 few entry points that need real arguments are written by hand in HANDWRITTEN.
 
 What the game sees:
-- No DLC: BIsDlcInstalled answers false and UserHasLicenseForApp "does not have license". DLC support
-  (the player's own DLC files plus a launcher setting) comes later.
+- No DLC: BIsDlcInstalled answers false and UserHasLicenseForApp "does not have license".
+  OUT OF DATE: DLC support was since written by hand in steam_api_stub.c (OXYDROID_STEAM_DLCS:
+  BIsDlcInstalled, BIsSubscribedApp, GetDLCCount, BGetDLCDataByIndex, UserHasLicenseForApp). Running
+  this generator again would drop it: port those functions into HANDWRITTEN first.
 - No Klei account: GetAuthSessionTicket answers k_HAuthTicketInvalid unless the launcher hands over a
   real ticket (OXYDROID_STEAM_TICKET, a file read once and deleted; OXYDROID_STEAM_ID and
   OXYDROID_STEAM_PERSONA). The stub never invents a ticket.

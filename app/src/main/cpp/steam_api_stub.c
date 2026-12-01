@@ -1086,7 +1086,16 @@ VD_EXPORT void SteamAPI_ISteamUser_StartVoiceRecording(void) {}
 VD_EXPORT void SteamAPI_ISteamUser_StopVoiceRecording(void) {}
 VD_EXPORT void SteamAPI_ISteamUser_TerminateGameConnection_DEPRECATED(void) {}
 VD_EXPORT void SteamAPI_ISteamUser_TrackAppUsageEvent(void) {}
-VD_EXPORT uint64_t SteamAPI_ISteamUser_UserHasLicenseForApp(void) { return 1; }
+/* "Does the player own this app": the game itself and the DLCs of OXYDROID_STEAM_DLCS answer
+ * k_EUserHasLicenseResultHasLicense (0), anything else DoesNotHaveLicense (1). The game asks it in
+ * SteamDistributionPlatform.IsDLCPurchased, and the main menu shows the Spaced Out toggle only for a
+ * purchased DLC: a fixed 1 hid it, so Spaced Out could not be turned off (report 2026-12-01). A DLC
+ * owned but not downloaded stays "not purchased": turning it on would ask Steam to install it. */
+VD_EXPORT uint64_t SteamAPI_ISteamUser_UserHasLicenseForApp(void* self, uint64_t steam_id, uint32_t app)
+{
+    (void)self; (void)steam_id;
+    return vd_owns(app) ? 0 : 1;
+}
 VD_EXPORT uint64_t SteamAPI_ISteamUtils_BOverlayNeedsPresent(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamUtils_CheckFileSignature(void) { return 0; }
 VD_EXPORT uint64_t SteamAPI_ISteamUtils_DismissFloatingGamepadTextInput(void) { return 0; }
