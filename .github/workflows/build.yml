@@ -114,9 +114,21 @@ jobs:
       # The release key, with the lineage from the old AOSP test key, so a release installs over any
       # earlier one (Android 9+, hence rotation from SDK 28). Pull requests get no secrets: unsigned.
       # A fork has no SIGNING_KEY_BASE64 secret either, so signing is skipped there and the
-      # (unsigned) release APK is still uploaded as an artifact.
+      # (unsigned) release APK is still uploaded as an artifact. `secrets` is NOT available in a
+      # step's `if:` expression, so the key's presence is probed in a step and handed on as an output.
+      - name: Check release signing key
+        id: signing
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+        run: |
+          if [ -n "$SIGNING_KEY_BASE64" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Sign Release APK
-        if: github.event_name != 'pull_request' && secrets.SIGNING_KEY_BASE64 != ''
+        if: steps.signing.outputs.available == 'true'
         env:
           SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
