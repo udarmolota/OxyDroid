@@ -573,7 +573,7 @@ public class InstallerService extends Service {
 
     private void broadcastError(String msg) {
         Log.e(TAG, "ERROR: " + msg);
-        toast("Install failed: " + (msg != null ? msg : "unknown error"));
+        toast(getString(R.string.code_install_failed, msg != null ? msg : getString(R.string.code_unknown_error)));
         Intent i = new Intent(BROADCAST_ERROR);
         i.setPackage(getPackageName());
         i.putExtra(EXTRA_MESSAGE, msg);

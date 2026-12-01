@@ -100,33 +100,33 @@ public class SteamAnonModSpike implements Runnable {
             manager.subscribe(DisconnectedCallback.class, this::onDisconnected);
             manager.subscribe(LoggedOnCallback.class, this::onLoggedOn);
             running = true;
-            progress("Connecting to Steam (anonymous)...");
+            progress(UiText.s(R.string.steam_connecting_anon));
             steamClient.connect();
             while (running) manager.runWaitCallbacks(1000L);
             Log.i(TAG, "Anon spike loop ended");
         } catch (Throwable t) {
             Log.e(TAG, "SteamAnonModSpike crashed", t);
-            done("crash: " + t);
+            done(UiText.s(R.string.steam_crash, String.valueOf(t)));
         }
     }
 
     private void onConnected(ConnectedCallback cb) {
-        progress("Connected. Logging on ANONYMOUSLY (no account)...");
+        progress(UiText.s(R.string.steam_connected_anon_caps));
         steamUser.logOnAnonymous();
     }
 
     private void onDisconnected(DisconnectedCallback cb) {
-        if (running) progress("Disconnected.");
+        if (running) progress(UiText.s(R.string.steam_disconnected));
         running = false;
     }
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("Anonymous logon FAILED: " + cb.getResult());
+            done(UiText.s(R.string.steam_anon_logon_failed_caps, String.valueOf(cb.getResult())));
             running = false;
             return;
         }
-        progress("Anonymous logon OK. Probing workshop depot + depot key...");
+        progress(UiText.s(R.string.steam_anon_logon_ok));
         new Thread(this::probe, "rd-anon-probe").start();
     }
 
@@ -142,8 +142,10 @@ public class SteamAnonModSpike implements Runnable {
                         .toFuture().get(30, TimeUnit.SECONDS);
                 Long t = tk.getAppTokens().get(RIMWORLD_APP_ID);
                 if (t != null) appToken = t;
-                progress("App access token: " + (appToken != 0 ? "got" : "none (anon)"));
-            } catch (Throwable ignored) { progress("App access token: unavailable (trying without)"); }
+                progress(UiText.s(R.string.steam_app_token, appToken != 0
+                        ? UiText.s(R.string.steam_app_token_got)
+                        : UiText.s(R.string.steam_app_token_none)));
+            } catch (Throwable ignored) { progress(UiText.s(R.string.steam_app_token_unavailable)); }
 
             // PICS product info → depots.workshopdepot
             List<PICSRequest> appReqs =
@@ -160,27 +162,25 @@ public class SteamAnonModSpike implements Runnable {
                     workshopDepot = wd.asInteger(-1);
                 }
             }
-            progress("RimWorld workshopdepot = " + workshopDepot);
+            progress(UiText.s(R.string.steam_workshopdepot, workshopDepot));
             if (workshopDepot <= 0) {
-                done("Could not resolve workshopdepot from PICS as anon (PICS may need a license/token).");
+                done(UiText.s(R.string.steam_pics_resolve_failed));
                 running = false;
                 return;
             }
 
             // === THE make-or-break: can anon get the workshop depot's decryption key? ===
-            progress("Requesting depot key for depot " + workshopDepot + " (ANONYMOUS)...");
+            progress(UiText.s(R.string.steam_request_depot_key, workshopDepot));
             DepotKeyCallback dk = apps.getDepotDecryptionKey(workshopDepot, RIMWORLD_APP_ID)
                     .toFuture().get(30, TimeUnit.SECONDS);
             if (dk.getResult() == EResult.OK && dk.getDepotKey() != null && dk.getDepotKey().length > 0) {
-                done("✅ ANON DEPOT KEY OK (depot " + workshopDepot + ", keyLen=" + dk.getDepotKey().length
-                        + ") → anonymous mod download is VIABLE. Building the full pipeline is the next step.");
+                done(UiText.s(R.string.steam_anon_depot_key_ok, workshopDepot, dk.getDepotKey().length));
             } else {
-                done("❌ Anon depot key DENIED: " + dk.getResult()
-                        + " → anonymous download not possible for RimWorld; keep the ggntw browser path.");
+                done(UiText.s(R.string.steam_anon_depot_key_denied, String.valueOf(dk.getResult())));
             }
         } catch (Throwable t) {
             Log.e(TAG, "probe failed", t);
-            done("probe error: " + t);
+            done(UiText.s(R.string.steam_probe_error, String.valueOf(t)));
         } finally {
             running = false;
             try { steamUser.logOff(); } catch (Throwable ignored) {}

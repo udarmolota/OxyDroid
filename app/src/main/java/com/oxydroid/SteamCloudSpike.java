@@ -218,7 +218,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         running = false;
         enumerationCompleted = true;   // stop the disconnect handler from reconnecting
         try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
-        done("Cancelled.");
+        done(UiText.s(R.string.steam_cancelled));
     }
 
     @Override
@@ -234,15 +234,15 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             manager.subscribe(LoggedOnCallback.class, this::onLoggedOn);
 
             running = true;
-            progress("Connecting to Steam...");
+            progress(UiText.s(R.string.steam_connecting));
             steamClient.connect();
             while (running) {
                 manager.runWaitCallbacks(1000L);
             }
-            if (!doneEmitted) done("Stopped before finishing — please try again.");
+            if (!doneEmitted) done(UiText.s(R.string.steam_stopped_early));
         } catch (Throwable t) {
             Log.e(TAG, "SteamCloudSpike crashed", t);
-            done("crash: " + t);
+            done(UiText.s(R.string.steam_crash, String.valueOf(t)));
         } finally {
             // Same lesson as the downloader: never leave an orphaned SteamClient whose ktor
             // thread dies uncaught on a later network change and takes the whole app with it.
@@ -253,11 +253,11 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     private void onConnected(ConnectedCallback cb) {
         try {
             if (refreshToken != null) {
-                progress("Reconnected. Logging on with cached session...");
+                progress(UiText.s(R.string.steam_reconnected_cached));
                 logOnWithToken();
                 return;
             }
-            progress("Connected. Authenticating '" + username + "'...");
+            progress(UiText.s(R.string.steam_connected_auth, username));
             authAttempts++;
             AuthSessionDetails details = new AuthSessionDetails();
             details.username = username;
@@ -268,7 +268,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
             CredentialsAuthSession session =
                     new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
-            progress("Approve the sign-in in your Steam Mobile app...");
+            progress(UiText.s(R.string.steam_approve_mobile));
 
             AuthPollResult poll = session.pollingWaitForResult().get();
             accountName = poll.getAccountName();
@@ -281,10 +281,9 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     (t instanceof java.util.concurrent.CancellationException)
                             || (t.getCause() instanceof java.util.concurrent.CancellationException);
             if (connectionDropped && !cancelled && authAttempts < MAX_AUTH_ATTEMPTS) {
-                progress("Sign-in interrupted by a connection drop — reconnecting, approve again "
-                        + "(attempt " + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
+                progress(UiText.s(R.string.steam_signin_interrupted, authAttempts, MAX_AUTH_ATTEMPTS));
             } else {
-                done("auth error: " + t.getMessage());
+                done(UiText.s(R.string.steam_auth_error, String.valueOf(t.getMessage())));
                 running = false;
             }
         }
@@ -295,7 +294,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         lod.setUsername(accountName);
         lod.setAccessToken(refreshToken);
         lod.setLoginID(151);   // distinct from the downloader's 149 so the two can't collide
-        progress("Logging in...");
+        progress(UiText.s(R.string.steam_logging_in));
         steamUser.logOn(lod);
     }
 
@@ -304,10 +303,10 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         if (cb.isUserInitiated() || enumerationCompleted
                 || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
             running = false;
-            if (!enumerationCompleted && !cb.isUserInitiated()) done("connection lost.");
+            if (!enumerationCompleted && !cb.isUserInitiated()) done(UiText.s(R.string.steam_connection_lost));
             return;
         }
-        progress("Connection lost — reconnecting...");
+        progress(UiText.s(R.string.steam_reconnecting));
         enumerationStarted = false;
         try { Thread.sleep(2000L); } catch (InterruptedException ignored) {}
         if (!running) return;
@@ -316,7 +315,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("logOn failed: " + cb.getResult());
+            done(UiText.s(R.string.steam_logon_failed, String.valueOf(cb.getResult())));
             running = false;
             return;
         }
@@ -334,7 +333,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     /** The read-only payload: fetch the full cloud changelist for RimWorld and log every file. */
     private void enumerate() {
         try {
-            progress("Logged on. Requesting cloud file list for app " + appId + "...");
+            progress(UiText.s(R.string.cloud_logged_on_request_list, appId));
             SteamCloud cloud = steamClient.getHandler(SteamCloud.class);
             // Kotlin default args are not visible from Java — pass the scope explicitly.
             AppFileChangeList list = cloud.getAppFileListChange(
@@ -345,9 +344,8 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
             List<String> prefixes = list.getPathPrefixes();
             List<AppFileInfo> files = list.getFiles();
-            progress("Cloud changelist #" + list.getCurrentChangeNumber()
-                    + ": " + files.size() + " files, "
-                    + prefixes.size() + " path prefixes " + prefixes);
+            progress(UiText.s(R.string.cloud_changelist, list.getCurrentChangeNumber(), files.size(),
+                    prefixes.size(), String.valueOf(prefixes)));
 
             long totalBytes = 0;
             StringBuilder sb = new StringBuilder();
@@ -373,8 +371,8 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                             f.getTimestamp() == null ? 0L : f.getTimestamp().getTime()));
                 if (listener instanceof CloudListener) ((CloudListener) listener).onFileList(out);
                 enumerationCompleted = true;
-                done(files.isEmpty() ? "Nothing in the cloud for this game."
-                                     : ("Found " + files.size() + " save(s) in the cloud."));
+                done(files.isEmpty() ? UiText.s(R.string.cloud_nothing_in_cloud)
+                                     : UiText.s(R.string.cloud_found_saves, files.size()));
                 return;
             }
 
@@ -397,7 +395,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 String full = prefixOf(f, prefixes) + f.getFilename();
                 String[] cr = splitCloudPath(full);
                 if (cr == null) {
-                    progress("Ignoring a cloud file with an unsafe path: " + full);
+                    progress(UiText.s(R.string.cloud_unsafe_path, full));
                     continue;
                 }
                 entries.add(new Entry(f, full, cr[0], cr[1]));
@@ -415,7 +413,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
             if (files.isEmpty()) {
                 enumerationCompleted = true;
-                done("Cloud enumeration OK: 0 files. Nothing to download.");
+                done(UiText.s(R.string.cloud_enum_zero));
                 return;
             }
 
@@ -423,9 +421,9 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             // the user's Saves/ (and asking about names that clash) happens afterwards with no live
             // session — so a slow human answering a dialog can't cost us the connection, and a failed
             // download never lands anywhere near real saves.
-            if (pullDir == null) { done("internal: no pull target"); return; }
+            if (pullDir == null) { done(UiText.s(R.string.cloud_no_pull_target)); return; }
             if (!pullDir.isDirectory() && !pullDir.mkdirs()) {
-                done("Cannot create the temporary folder: " + pullDir);
+                done(UiText.s(R.string.cloud_cannot_create_temp, String.valueOf(pullDir)));
                 return;
             }
             // Start from a clean scratch. The scratch keeps each file's relative path under its
@@ -458,11 +456,11 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 String name = w.getKey();
                 java.util.List<Entry> wf = w.getValue();
                 if (worldsLocal != null && worldMatchesLocal(new File(worldsLocal, name), name, wf)) {
-                    progress("World " + name + " (" + wf.size() + " files): unchanged, skipping.");
+                    progress(UiText.s(R.string.cloud_world_unchanged, name, wf.size()));
                     same += wf.size();
                     continue;
                 }
-                progress("World " + name + " (" + wf.size() + " files): downloading…");
+                progress(UiText.s(R.string.cloud_world_downloading, name, wf.size()));
                 boolean worldOk = true;
                 int fetched = 0, reused = 0;
                 for (Entry e : wf) {
@@ -487,15 +485,15 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                     deleteRecursive(new File(scratchWorlds, name));
                     worldsFailed++;
                     failed += wf.size();
-                    progress("FAILED world " + name + ": not every file came through, so it will "
-                            + "not be installed.");
+                    progress(UiText.s(R.string.cloud_world_failed, name));
                     continue;
                 }
                 worldsOk++;
                 ok += fetched;
                 same += reused;
-                progress("Downloaded world " + name + " (" + wf.size() + " files"
-                        + (reused > 0 ? (", " + reused + " already on the phone") : "") + ").");
+                progress(reused > 0
+                        ? UiText.s(R.string.cloud_world_downloaded_reused, name, wf.size(), reused)
+                        : UiText.s(R.string.cloud_world_downloaded, name, wf.size()));
             }
 
             for (Entry e : flat) {
@@ -505,7 +503,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 // differences instead of asking about a file that is identical.
                 if (compareDir != null && sameContent(localFileFor(compareDir, e.cat, e.rel),
                         e.info.getShaFile())) {
-                    progress("Unchanged, skipping: " + e.rel);
+                    progress(UiText.s(R.string.cloud_unchanged_skipping, e.rel));
                     same++;
                     continue;
                 }
@@ -521,19 +519,19 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 // "mine vs theirs" by date without another round trip.
                 if (e.ts() > 0) dest.setLastModified(e.ts());
                 ok++;
-                progress("Downloaded: " + e.rel + " (" + raw.length + " B)");
+                progress(UiText.s(R.string.cloud_downloaded_label, e.rel, raw.length));
             }
             enumerationCompleted = true;
-            done("Downloaded " + ok + " file(s)"
-                    + (worldsOk > 0 ? (" (" + worldsOk + " world folder(s))") : "")
-                    + (same > 0 ? (", " + same + " already up to date") : "")
-                    + (failed > 0 ? (", " + failed + " failed") : "")
-                    + (worldsFailed > 0 ? (" — " + worldsFailed + " world(s) skipped") : "")
-                    + ". Disconnected from Steam.");
+            done(UiText.s(R.string.cloud_downloaded_files, ok)
+                    + (worldsOk > 0 ? UiText.s(R.string.cloud_world_folders, worldsOk) : "")
+                    + (same > 0 ? UiText.s(R.string.cloud_already_up_to_date, same) : "")
+                    + (failed > 0 ? UiText.s(R.string.cloud_failed_count, failed) : "")
+                    + (worldsFailed > 0 ? UiText.s(R.string.cloud_worlds_skipped, worldsFailed) : "")
+                    + UiText.s(R.string.cloud_disconnected_suffix));
             return;
         } catch (Throwable t) {
             Log.e(TAG, "enumeration failed", t);
-            done("cloud enumeration failed: " + t);
+            done(UiText.s(R.string.cloud_cloud_enum_failed, String.valueOf(t)));
         } finally {
             running = false;   // one-shot: end the callback loop either way
         }
@@ -559,7 +557,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         }
         if (root == null) root = DEFAULT_CLOUD_ROOT + CLOUD_COLONIES;
         String base = root + steamId + "/";
-        progress("Cloud folder: " + base);
+        progress(UiText.s(R.string.cloud_folder, base));
 
         final class Up {
             final File file; final String path; final AppFileInfo existing;
@@ -605,14 +603,15 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             }
             if (answer == PUSH_CANCEL) {
                 enumerationCompleted = true;
-                done("Nothing sent.");
+                done(UiText.s(R.string.cloud_nothing_sent));
                 return;
             }
             if (answer == PUSH_REPLACE) fresh.addAll(replace);
         }
         if (fresh.isEmpty()) {
             enumerationCompleted = true;
-            done(unchanged > 0 ? "Everything chosen is already in the cloud (" + unchanged + " file(s))." : "Nothing to send.");
+            done(unchanged > 0 ? UiText.s(R.string.cloud_all_in_cloud, unchanged)
+                    : UiText.s(R.string.cloud_nothing_to_send));
             return;
         }
 
@@ -621,7 +620,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         try {
             java.util.List<String> names = new java.util.ArrayList<>();
             for (Up u : fresh) names.add(u.path);
-            progress("Sending " + fresh.size() + " file(s)…");
+            progress(UiText.s(R.string.cloud_sending_files, fresh.size()));
             batchId = cloud.beginAppUploadBatch(appId, "OxyDroid", names, java.util.Collections.<String>emptyList(),
                             steamClient.getSteamID().convertToUInt64(), 0L, ioScope())
                     .get(60, TimeUnit.SECONDS)
@@ -631,14 +630,14 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 String label = u.path.substring(base.length());
                 if (uploadOne(cloud, u.file, u.path, batchId, label) != null) {
                     ok++;
-                    progress("Sent: " + label);
+                    progress(UiText.s(R.string.cloud_sent_label, label));
                 } else {
                     failed++;
                 }
             }
         } catch (Throwable t) {
             Log.e(TAG, "colony upload failed", t);
-            progress("Upload error: " + t);
+            progress(UiText.s(R.string.cloud_upload_error, String.valueOf(t)));
             failed = fresh.size() - ok;
         } finally {
             if (batchId != 0) {
@@ -647,10 +646,10 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             }
         }
         enumerationCompleted = true;
-        done("Sent " + ok + " file(s)"
-                + (unchanged > 0 ? (", " + unchanged + " already in the cloud") : "")
-                + (failed > 0 ? (", " + failed + " failed") : "") + "."
-                + (ok > 0 ? " Your PC picks them up the next time Steam syncs Oxygen Not Included." : ""));
+        done(UiText.s(R.string.cloud_sent_files, ok)
+                + (unchanged > 0 ? UiText.s(R.string.cloud_already_in_cloud, unchanged) : "")
+                + (failed > 0 ? UiText.s(R.string.cloud_failed_count, failed) : "") + "."
+                + (ok > 0 ? UiText.s(R.string.cloud_pc_syncs_oni) : ""));
     }
 
     /** The folder Oxygen Not Included keeps its Steam Cloud colonies in, under a per-account SteamID folder. */
@@ -689,14 +688,14 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             if (ts > 0) //noinspection ResultOfMethodCallIgnored
                 dest.setLastModified(ts);
             ok++;
-            progress("Downloaded: " + rel + " (" + (raw.length / 1024) + " KB)");
+            progress(UiText.s(R.string.cloud_downloaded_label_kb, rel, raw.length / 1024));
         }
         enumerationCompleted = true;
-        done("Downloaded " + ok + " file(s)"
-                + (same > 0 ? (", " + same + " already up to date") : "")
-                + (other > 0 ? (", " + other + " not colony files") : "")
-                + (failed > 0 ? (", " + failed + " failed") : "")
-                + ". Disconnected from Steam.");
+        done(UiText.s(R.string.cloud_downloaded_files, ok)
+                + (same > 0 ? UiText.s(R.string.cloud_already_up_to_date, same) : "")
+                + (other > 0 ? UiText.s(R.string.cloud_not_colony_files, other) : "")
+                + (failed > 0 ? UiText.s(R.string.cloud_failed_count, failed) : "")
+                + UiText.s(R.string.cloud_disconnected_suffix));
     }
 
     /**
@@ -1044,8 +1043,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             int n = 0;
             for (Entry e : entries) if (w.equals(e.world())) { toDelete.add(e.full); n++; }
             deletedWorlds.add(w);
-            if (n > 0) progress("World " + w + " was deleted on this phone since the last sync — "
-                    + "removing it from the cloud (" + n + " files).");
+            if (n > 0) progress(UiText.s(R.string.cloud_world_deleted_locally, w, n));
         }
 
         // ---- 1.0 world folders: per world ----
@@ -1094,17 +1092,19 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         if (flatPicked.isEmpty() && plans.isEmpty() && toDelete.isEmpty()) {
             state.save();
             enumerationCompleted = true;
+            String matchDetail = (unchanged > 0 ? UiText.s(R.string.cloud_files_count, unchanged) : "")
+                    + (worldsUnchanged > 0
+                        ? (unchanged > 0 ? UiText.s(R.string.cloud_join_comma) : "")
+                          + UiText.s(R.string.cloud_world_folders_count, worldsUnchanged)
+                        : "");
             done(unchanged + worldsUnchanged > 0
-                    ? ("Nothing to send — every save already matches the cloud ("
-                       + (unchanged > 0 ? unchanged + " file(s)" : "")
-                       + (unchanged > 0 && worldsUnchanged > 0 ? ", " : "")
-                       + (worldsUnchanged > 0 ? worldsUnchanged + " world folder(s)" : "") + ").")
-                    : ("Nothing to send: no saves in " + saveDir));
+                    ? UiText.s(R.string.cloud_nothing_to_send_all_match_detail, matchDetail)
+                    : UiText.s(R.string.cloud_nothing_to_send_no_saves, String.valueOf(saveDir)));
             return;
         }
-        if (unchanged > 0) progress(unchanged + " save file(s) already match the cloud — skipping those.");
+        if (unchanged > 0) progress(UiText.s(R.string.cloud_save_files_match, unchanged));
         if (worldsUnchanged > 0)
-            progress(worldsUnchanged + " world folder(s) already match the cloud — skipping those.");
+            progress(UiText.s(R.string.cloud_world_folders_match, worldsUnchanged));
 
         // Saves the cloud already holds would replace what the PC loads next — ask once before any
         // of them goes up, one line per flat file and ONE line per world. New saves need no
@@ -1127,7 +1127,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             }
             if (answer == PUSH_CANCEL) {
                 enumerationCompleted = true;
-                done("Cancelled — nothing was sent.");
+                done(UiText.s(R.string.cloud_cancelled_nothing_sent));
                 return;
             }
             if (answer == PUSH_ONLY_NEW) {
@@ -1139,14 +1139,13 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 plans = newWorlds;
                 if (flatPicked.isEmpty() && plans.isEmpty()) {
                     enumerationCompleted = true;
-                    done("Nothing new to send — every save is already in the cloud.");
+                    done(UiText.s(R.string.cloud_nothing_to_send_all_match));
                     return;
                 }
             }
         }
         if (!toDelete.isEmpty())
-            progress("Removing " + toDelete.size() + " file(s) from the cloud (deleted here since the "
-                    + "last sync).");
+            progress(UiText.s(R.string.cloud_removing_files, toDelete.size()));
         // Name every file: a deletion is the one step a player cannot undo, so the log must say which.
         for (String d : toDelete) Log.i(TAG, "  delete from cloud: " + d);
 
@@ -1160,9 +1159,9 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         try {
             java.util.List<String> names = new java.util.ArrayList<>();
             for (Up u : uploads) names.add(cloudPathFor(u.cat, u.rel, roots));
-            progress("Opening upload batch for " + uploads.size() + " file(s)"
-                    + (plans.isEmpty() ? "" : (" in " + flatPicked.size() + " save file(s) and "
-                    + plans.size() + " world folder(s)")) + "…");
+            progress(UiText.s(R.string.cloud_opening_batch, uploads.size())
+                    + (plans.isEmpty() ? "" : UiText.s(R.string.cloud_opening_batch_detail,
+                            flatPicked.size(), plans.size())) + "…");
             batchId = cloud.beginAppUploadBatch(
                             appId, "OxyDroid", names, toDelete,
                             steamClient.getSteamID().convertToUInt64(),   // clientId (undocumented; SteamID works as an id)
@@ -1178,24 +1177,24 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 WorldPlan p = u.world == null ? null : planOf.get(u.world);
                 if (p != null && !p.name.equals(currentWorld)) {
                     currentWorld = p.name;
-                    progress((p.inCloud ? "Replacing" : "Creating") + " world " + p.name + " ("
-                            + p.total + " files, " + p.send.size() + " to send"
-                            + (p.stale.isEmpty() ? "" : (", " + p.stale.size() + " old to remove"))
+                    progress((p.inCloud ? UiText.s(R.string.cloud_replacing_world, p.name, p.total, p.send.size())
+                                        : UiText.s(R.string.cloud_creating_world, p.name, p.total, p.send.size()))
+                            + (p.stale.isEmpty() ? "" : UiText.s(R.string.cloud_world_old_to_remove, p.stale.size()))
                             + ")…");
                 }
                 if (p == null)
-                    progress((inCloud.containsKey(u.cat + "|" + u.rel) ? "Replacing " : "Creating ")
-                            + u.rel + " (" + u.file.length() + " B)…");
+                    progress((inCloud.containsKey(u.cat + "|" + u.rel)
+                            ? UiText.s(R.string.cloud_replacing_file, u.rel, u.file.length())
+                            : UiText.s(R.string.cloud_creating_file, u.rel, u.file.length())) + "…");
                 String sha = uploadOne(cloud, u.file, cloudPathFor(u.cat, u.rel, roots), batchId, u.rel);
                 if (sha != null) {
                     ok++;
                     // Both sides now hold this exact content — record it, so a later deletion
                     // here can be told apart from a file that was never ours.
                     state.remember(u.rel, sha);
-                    if (p == null) progress("Sent: " + u.rel);
+                    if (p == null) progress(UiText.s(R.string.cloud_sent_label, u.rel));
                     else if (++p.sent == p.send.size())
-                        progress("Sent: world " + p.name + " (" + p.total + " files, "
-                                + p.send.size() + " uploaded).");
+                        progress(UiText.s(R.string.cloud_sent_world, p.name, p.total, p.send.size()));
                 } else {
                     failed++;
                 }
@@ -1203,7 +1202,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             loopFinished = running;
         } catch (Throwable t) {
             Log.e(TAG, "upload batch failed", t);
-            progress("Upload batch error: " + t);
+            progress(UiText.s(R.string.cloud_upload_batch_error, String.valueOf(t)));
             failed = uploads.size() - ok;
         } finally {
             if (batchId != 0) {
@@ -1230,8 +1229,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             if (!loopFinished || p.sent < p.send.size()) {
                 worldsIncomplete++;
                 if (!p.stale.isEmpty())
-                    progress("World " + p.name + " did not upload completely — leaving its previous "
-                            + "save in the cloud; send again to finish.");
+                    progress(UiText.s(R.string.cloud_world_partial, p.name));
                 continue;
             }
             staleDel.addAll(p.stale);
@@ -1240,7 +1238,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         if (!staleDel.isEmpty() && running) {
             long b2 = 0;
             try {
-                progress("Removing " + staleDel.size() + " outdated world file(s) from the cloud…");
+                progress(UiText.s(R.string.cloud_removing_outdated, staleDel.size()));
                 for (String d : staleDel) Log.i(TAG, "  delete from cloud: " + d);
                 b2 = cloud.beginAppUploadBatch(
                                 appId, "OxyDroid", java.util.Collections.<String>emptyList(), staleDel,
@@ -1250,8 +1248,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 Log.i(TAG, "cleanup batch id=" + b2);
             } catch (Throwable t) {
                 Log.e(TAG, "cleanup batch failed", t);
-                progress("Could not remove the outdated world files: " + t + ". The world itself "
-                        + "was sent; sending again retries the cleanup.");
+                progress(UiText.s(R.string.cloud_remove_outdated_failed, String.valueOf(t)));
             } finally {
                 if (b2 != 0) {
                     try { cloud.completeAppUploadBatch(appId, b2, EResult.OK, ioScope()).get(60, TimeUnit.SECONDS); }
@@ -1267,11 +1264,11 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         state.save();
         enumerationCompleted = true;
         int worldsSent = plans.size() - worldsIncomplete;
-        done("Send complete: " + ok + " file(s) uploaded"
-                + (worldsSent > 0 ? (" (" + worldsSent + " world folder(s))") : "")
-                + (removed > 0 ? (", " + removed + " removed from the cloud") : "")
-                + (failed > 0 ? (", " + failed + " failed") : "") + "."
-                + (ok > 0 ? " Your PC will pick them up next time Steam syncs Valheim." : ""));
+        done(UiText.s(R.string.cloud_send_complete, ok)
+                + (worldsSent > 0 ? UiText.s(R.string.cloud_world_folders, worldsSent) : "")
+                + (removed > 0 ? UiText.s(R.string.cloud_removed_from_cloud, removed) : "")
+                + (failed > 0 ? UiText.s(R.string.cloud_failed_count, failed) : "") + "."
+                + (ok > 0 ? UiText.s(R.string.cloud_pc_syncs_valheim) : ""));
         running = false;
     }
 
@@ -1293,7 +1290,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             final int MAX_UP = 4;
             for (int attempt = 1; attempt <= MAX_UP && !sent && running; attempt++) {
                 if (attempt > 1) {
-                    progress("Retrying " + label + " (" + attempt + "/" + MAX_UP + ")…");
+                    progress(UiText.s(R.string.cloud_retrying, label, attempt, MAX_UP));
                     try { Thread.sleep(1500L); } catch (InterruptedException ignored) {}
                 }
                 FileUploadInfo up = cloud.beginFileUpload(
@@ -1311,11 +1308,11 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             boolean committed = cloud.commitFileUpload(sent, appId, sha, cloudPath, ioScope())
                     .get(60, TimeUnit.SECONDS);
             if (sent && committed) return hex(sha);
-            progress("FAILED " + label + " (sent=" + sent + " committed=" + committed + ")");
+            progress(UiText.s(R.string.cloud_failed_sent_committed, label, sent, committed));
             return null;
         } catch (Throwable t) {
             Log.e(TAG, "upload failed for " + f, t);
-            progress("FAILED " + label + ": " + t);
+            progress(UiText.s(R.string.cloud_failed_detail, label, String.valueOf(t)));
             return null;
         }
     }
@@ -1484,7 +1481,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 }
             }
             if (wire == null) {
-                progress("FAILED " + baseName(cloudPath) + ": network aborts after " + MAX + " attempts.");
+                progress(UiText.s(R.string.cloud_failed_network_aborts, baseName(cloudPath), MAX));
                 return null;
             }
             String magic = wire.length >= 4
@@ -1492,8 +1489,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             Log.i(TAG, "downloaded " + wire.length + " bytes, magic=" + magic);
 
             if (info.getEncrypted()) {
-                progress("FAILED " + baseName(cloudPath) + ": ENCRYPTED (magic " + magic
-                        + ") — need the cloud key; skipping.");
+                progress(UiText.s(R.string.cloud_failed_encrypted, baseName(cloudPath), magic));
                 return null;
             }
 
@@ -1541,7 +1537,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 }
             }
             if (raw == null) {
-                progress("FAILED " + baseName(cloudPath) + ": undecodable (magic " + magic + ").");
+                progress(UiText.s(R.string.cloud_failed_undecodable, baseName(cloudPath), magic));
                 return null;
             }
 
@@ -1549,7 +1545,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             String sha = sha1Hex(raw);
             String expect = expectSha == null ? null : hex(expectSha);
             if (expect != null && !expect.equalsIgnoreCase(sha)) {
-                progress("FAILED " + baseName(cloudPath) + ": SHA-1 mismatch (got " + sha + ").");
+                progress(UiText.s(R.string.cloud_failed_sha1, baseName(cloudPath), sha));
                 return null;
             }
             Log.i(TAG, "decoded " + baseName(cloudPath) + " via " + method + ": " + raw.length
@@ -1557,7 +1553,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
             return raw;
         } catch (Throwable t) {
             Log.e(TAG, "fetch/decode failed for " + cloudPath, t);
-            progress("FAILED " + baseName(cloudPath) + ": " + t);
+            progress(UiText.s(R.string.cloud_failed_detail, baseName(cloudPath), String.valueOf(t)));
             return null;
         }
     }

@@ -79,7 +79,7 @@ public class SteamSpike implements Runnable {
             Log.i(TAG, "Spike loop ended");
         } catch (Throwable t) {
             Log.e(TAG, "SteamSpike crashed", t);
-            done("crash: " + t);
+            done(UiText.s(R.string.steam_crash, String.valueOf(t)));
         }
     }
 
@@ -109,14 +109,14 @@ public class SteamSpike implements Runnable {
             steamUser.logOn(lod);
         } catch (Throwable t) {
             Log.e(TAG, "Credentials auth failed", t);
-            done("auth error: " + t);
+            done(UiText.s(R.string.steam_auth_error, String.valueOf(t)));
             running = false;
         }
     }
 
     private void onLoggedOn(LoggedOnCallback cb) {
         Log.i(TAG, "LoggedOn result: " + cb.getResult());
-        done("logOn: " + cb.getResult());
+        done(UiText.s(R.string.steam_logon_result, String.valueOf(cb.getResult())));
         running = false;
         try { steamUser.logOff(); } catch (Throwable ignored) {}
     }

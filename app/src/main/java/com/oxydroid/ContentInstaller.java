@@ -47,7 +47,7 @@ public final class ContentInstaller {
     public static void showTargetDialog(Activity act, Uri zipUri) {
         final List<GameInstance> instances = GameInstanceManager.requireSingleton().getInstances();
         if (instances.isEmpty()) {
-            Toast.makeText(act, "No instances yet — download or install the game first.",
+            Toast.makeText(act, act.getString(R.string.code_no_instances),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -58,38 +58,37 @@ public final class ContentInstaller {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, 0);
 
-        box.addView(label(act, "File"));
+        box.addView(label(act, act.getString(R.string.code_file)));
         TextView fileTv = new TextView(act);
         fileTv.setText(displayName(act, zipUri));
         box.addView(fileTv);
 
-        box.addView(label(act, "Install into instance"));
+        box.addView(label(act, act.getString(R.string.install_content_instance)));
         final Spinner spInst = new Spinner(act);
         List<String> names = new ArrayList<>();
         for (GameInstance gi : instances) names.add(gi.getName());
         spInst.setAdapter(adapter(act, names));
         box.addView(spInst);
 
-        box.addView(label(act, "Type"));
+        box.addView(label(act, act.getString(R.string.install_content_type)));
         final RadioGroup rg = new RadioGroup(act);
-        final RadioButton rbMod = new RadioButton(act); rbMod.setText("Mod → Mods/"); rbMod.setId(1);
-        final RadioButton rbDlc = new RadioButton(act); rbDlc.setText("DLC → Data/"); rbDlc.setId(2);
+        final RadioButton rbMod = new RadioButton(act); rbMod.setText(act.getString(R.string.code_mod_to_mods)); rbMod.setId(1);
+        final RadioButton rbDlc = new RadioButton(act); rbDlc.setText(act.getString(R.string.code_dlc_to_data)); rbDlc.setId(2);
         rg.addView(rbMod); rg.addView(rbDlc); rg.check(1);
         box.addView(rg);
 
         // A zipped GOG installer places its own content (Data/<Expansion>), so the choice above is
         // ignored for it — say so rather than let the picked radio look meaningful.
         TextView hint = new TextView(act);
-        hint.setText("A zipped GOG DLC installer (.sh inside a .zip) is detected automatically "
-                + "and installs itself into Data/.");
+        hint.setText(act.getString(R.string.code_gog_zip_hint));
         hint.setPadding(0, (int) (8 * dp), 0, 0);
         box.addView(hint);
 
         new MaterialAlertDialogBuilder(act)
-                .setTitle("Install mod / DLC")
+                .setTitle(act.getString(R.string.code_install_mod_dlc_title))
                 .setView(box)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Install", (d, w) -> {
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.install, (d, w) -> {
                     GameInstance inst = instances.get(spInst.getSelectedItemPosition());
                     boolean intoData = rg.getCheckedRadioButtonId() == 2;
                     install(act, zipUri, inst, intoData);
@@ -102,7 +101,7 @@ public final class ContentInstaller {
         final Handler main = new Handler(Looper.getMainLooper());
         final File destDir = new File(instance.getGamePath(), intoData ? "Data" : "Mods");
         final String fallback = stripExt(displayName(act, zipUri));
-        Toast.makeText(act, "Installing…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(act, act.getString(R.string.installing), Toast.LENGTH_SHORT).show();
 
         new Thread(() -> {
             File cache = new File(act.getCacheDir(), "import_content.zip");
@@ -114,7 +113,7 @@ public final class ContentInstaller {
                 // the cached copy of a large pack (caused a patch file to land as 0 bytes).
                 while ((n = in.read(b)) != -1) out.write(b, 0, n);
             } catch (Exception e) {
-                main.post(() -> Toast.makeText(act, "Read failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                main.post(() -> Toast.makeText(act, act.getString(R.string.code_read_failed, e.getMessage()), Toast.LENGTH_LONG).show());
                 return;
             }
             ModImporter.Result r = ModImporter.importZip(cache, destDir, fallback);
@@ -123,14 +122,15 @@ public final class ContentInstaller {
             main.post(() -> {
                 String msg;
                 if (r.ok()) {
-                    msg = "Installed: " + String.join(", ", r.imported)
-                            + " → " + (intoData ? "Data" : "Mods") + " of " + instance.getName();
+                    msg = act.getString(R.string.code_installed_summary, String.join(", ", r.imported),
+                            intoData ? "Data" : "Mods", instance.getName());
                 } else if (!r.imported.isEmpty()) {
-                    msg = "Installed " + r.imported + ", with errors: " + String.join("; ", r.errors);
+                    msg = act.getString(R.string.code_installed_with_errors, String.valueOf(r.imported),
+                            String.join("; ", r.errors));
                 } else {
-                    msg = "Install failed: " + String.join("; ", r.errors);
+                    msg = act.getString(R.string.code_install_failed, String.join("; ", r.errors));
                 }
-                new MaterialAlertDialogBuilder(act).setMessage(msg).setPositiveButton("OK", null).show();
+                new MaterialAlertDialogBuilder(act).setMessage(msg).setPositiveButton(android.R.string.ok, null).show();
             });
         }, "rd-content-install").start();
     }
@@ -144,7 +144,7 @@ public final class ContentInstaller {
 
     private static void alert(Activity act, Handler main, String msg) {
         main.post(() -> new MaterialAlertDialogBuilder(act)
-                .setMessage(msg).setPositiveButton("OK", null).show());
+                .setMessage(msg).setPositiveButton(android.R.string.ok, null).show());
     }
 
     private static String displayName(Activity act, Uri uri) {

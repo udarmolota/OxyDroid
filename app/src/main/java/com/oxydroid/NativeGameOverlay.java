@@ -111,7 +111,7 @@ public class NativeGameOverlay extends FrameLayout
     /** Classic counter ("FPS: XX", top-left), as in GameActivity. */
     private void addFpsText(Context context) {
         fpsText = new TextView(context);
-        fpsText.setText("FPS: --");
+        fpsText.setText(context.getString(R.string.fps_counter, "--"));
         fpsText.setTextColor(0xFF00FF66);                 // green, readable over any scene
         fpsText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         fpsText.setShadowLayer(4f, 0f, 0f, 0xFF000000);   // outline so it reads on light scenes
@@ -675,7 +675,8 @@ public class NativeGameOverlay extends FrameLayout
             if (fpsLastTimeMs != 0) {
                 long dFrames = count - fpsLastCount;
                 long dMs = now - fpsLastTimeMs;
-                if (dMs > 0) fpsText.setText("FPS: " + Math.round(dFrames * 1000.0 / dMs));
+                if (dMs > 0) fpsText.setText(getResources().getString(R.string.fps_counter,
+                        String.valueOf(Math.round(dFrames * 1000.0 / dMs))));
             }
             fpsLastCount = count;
             fpsLastTimeMs = now;

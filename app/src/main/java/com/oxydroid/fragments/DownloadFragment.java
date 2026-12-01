@@ -291,12 +291,10 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         // Mods zip into the public /Download folder → needs All-files access on Android 11+.
         if (!StorageAccess.hasAllFilesAccess()) {
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
-                    .setTitle("Storage access needed")
-                    .setMessage("Mods are saved as zips into the public Download folder so you can see, "
-                            + "share and reuse them. Please grant \"All files access\" to OxyDroid, "
-                            + "then tap Download again.")
-                    .setPositiveButton("Grant", (d, w) -> StorageAccess.requestAllFilesAccess(requireActivity()))
-                    .setNegativeButton("Cancel", null)
+                    .setTitle(getString(R.string.code_storage_access_needed))
+                    .setMessage(getString(R.string.code_storage_access_message))
+                    .setPositiveButton(R.string.code_grant, (d, w) -> StorageAccess.requestAllFilesAccess(requireActivity()))
+                    .setNegativeButton(android.R.string.cancel, null)
                     .show();
             return;
         }
@@ -387,10 +385,10 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     private void openModInBrowser() {
         final String id = text(etModsBrowserId);
         if (id.isEmpty()) {
-            Toast.makeText(requireContext(), "Enter a Workshop ID", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), getString(R.string.code_enter_workshop_id), Toast.LENGTH_SHORT).show();
             return;
         }
-        Toast.makeText(requireContext(), "Requesting download link…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(requireContext(), getString(R.string.code_requesting_download_link), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String resultUrl = null, err = null;
             try {
@@ -433,10 +431,11 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
                         startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
                                 android.net.Uri.parse(fUrl)));
                     } catch (Exception e) {
-                        Toast.makeText(requireContext(), "Can't open browser: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(requireContext(), getString(R.string.code_cant_open_browser, e.getMessage()), Toast.LENGTH_LONG).show();
                     }
                 } else {
-                    Toast.makeText(requireContext(), "Download link failed — " + (fErr != null ? fErr : "no link"),
+                    Toast.makeText(requireContext(), getString(R.string.code_download_link_failed,
+                                    fErr != null ? fErr : getString(R.string.code_no_link)),
                             Toast.LENGTH_LONG).show();
                 }
             });
@@ -511,13 +510,15 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         mainH.post(() -> {
             if (!isAdded()) { fut.complete(""); return; }
             final EditText etCode = new EditText(requireActivity());
-            etCode.setHint(email != null ? ("Code emailed to " + email) : "Steam Guard code");
+            etCode.setHint(email != null ? getString(R.string.cloud_saves_code_email, email)
+                    : getString(R.string.cloud_saves_code));
             etCode.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
-                    .setTitle(prevWrong ? "Code incorrect — try again" : "Enter Steam Guard code")
+                    .setTitle(prevWrong ? getString(R.string.cloud_saves_code_wrong)
+                            : getString(R.string.cloud_saves_code_title))
                     .setView(etCode)
                     .setCancelable(false)
-                    .setPositiveButton("OK", (d, w) -> fut.complete(etCode.getText().toString().trim()))
+                    .setPositiveButton(android.R.string.ok, (d, w) -> fut.complete(etCode.getText().toString().trim()))
                     .show();
         });
         return fut;

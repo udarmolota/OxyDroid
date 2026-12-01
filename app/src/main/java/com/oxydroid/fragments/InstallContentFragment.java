@@ -116,7 +116,7 @@ public class InstallContentFragment extends Fragment {
         btnGo.setOnClickListener(x -> {
             if (instances.isEmpty()) return;
             if (selectedZip == null) {
-                Toast.makeText(requireContext(), "Choose a file first", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), getString(R.string.code_choose_file_first), Toast.LENGTH_SHORT).show();
                 return;
             }
             // The prompt, when present, shifts every real instance one place down. Nothing chosen →

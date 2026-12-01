@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings shown by the Steam downloader / cloud-sync workers while they run.
+  They are produced on background threads that have no Context, so the Java code
+  resolves them through com.oxydroid.UiText (the app Resources).
+  Locales without their own copy fall back to this English file.
+-->
+<resources>
+    <!-- ===== shared: connection / authentication ===== -->
+    <string name="steam_crash">crash: %1$s</string>
+    <string name="steam_auth_error">auth error: %1$s</string>
+    <string name="steam_logon_result">logOn: %1$s</string>
+    <string name="steam_connecting">Connecting to Steam...</string>
+    <string name="steam_connecting_anon">Connecting to Steam (anonymous)...</string>
+    <string name="steam_connected_anon">Connected. Logging on anonymously (no account)...</string>
+    <string name="steam_connected_anon_caps">Connected. Logging on ANONYMOUSLY (no account)...</string>
+    <string name="steam_connected_auth">Connected. Authenticating \'%1$s\'...</string>
+    <string name="steam_reconnected_cached">Reconnected. Logging on with cached session...</string>
+    <string name="steam_disconnected">Disconnected.</string>
+    <string name="steam_connection_lost">connection lost.</string>
+    <string name="steam_reconnecting">Connection lost — reconnecting...</string>
+    <string name="steam_reconnect_drop">Connection dropped — retrying (%1$d/%2$d)...</string>
+    <string name="steam_connect_failed_attempts">Could not connect to Steam after %1$d attempts. Check your connection and try again.</string>
+    <string name="steam_logging_in">Logging in...</string>
+    <string name="steam_approve_mobile">Approve the sign-in in your Steam Mobile app...</string>
+    <string name="steam_signin_interrupted">Sign-in interrupted by a connection drop — reconnecting and asking you to approve again (attempt %1$d/%2$d)…</string>
+    <string name="steam_logon_failed">logOn failed: %1$s</string>
+    <string name="steam_logged_on_wait_licenses">Logged on. Waiting for license list...</string>
+    <string name="steam_license_list_failed">license list failed: %1$s</string>
+    <string name="steam_got_licenses">Got %1$d licenses.</string>
+    <string name="steam_stopped_early">Stopped before finishing — please try again.</string>
+    <string name="steam_stopped">Stopped.</string>
+    <string name="steam_cancelled">Cancelled.</string>
+    <string name="steam_download_cancelled">Download cancelled.</string>
+    <string name="steam_error">error: %1$s</string>
+
+    <!-- ===== anonymous workshop probe (SteamAnonModSpike) ===== -->
+    <string name="steam_anon_logon_failed">Anonymous logon failed: %1$s</string>
+    <string name="steam_anon_logon_failed_caps">Anonymous logon FAILED: %1$s</string>
+    <string name="steam_anon_logon_ok">Anonymous logon OK. Probing workshop depot + depot key...</string>
+    <string name="steam_app_token">App access token: %1$s</string>
+    <string name="steam_app_token_unavailable">App access token: unavailable (trying without)</string>
+    <string name="steam_workshopdepot">RimWorld workshopdepot = %1$d</string>
+    <string name="steam_pics_resolve_failed">Could not resolve workshopdepot from PICS as anon (PICS may need a license/token).</string>
+    <string name="steam_request_depot_key">Requesting depot key for depot %1$d (ANONYMOUS)...</string>
+    <string name="steam_anon_depot_key_ok">✅ ANON DEPOT KEY OK (depot %1$d, keyLen=%2$d) → anonymous mod download is VIABLE. Building the full pipeline is the next step.</string>
+    <string name="steam_anon_depot_key_denied">❌ Anon depot key DENIED: %1$s → anonymous download not possible for RimWorld; keep the ggntw browser path.</string>
+    <string name="steam_probe_error">probe error: %1$s</string>
+
+    <!-- ===== anonymous mod downloader (SteamAnonModDownloader) ===== -->
+    <string name="steam_cannot_create_downloads_dir">Cannot create downloads folder: %1$s (grant All-files access?)</string>
+    <string name="steam_aborted_disconnected">Aborted (disconnected).</string>
+    <string name="steam_workshop_item_anon">=== Workshop item %1$d (anonymous) ===</string>
+    <string name="steam_cannot_create_workdir">✗ %1$d: cannot create work dir</string>
+    <string name="steam_mod_saved_path">✓ %1$d → %2$s</string>
+    <string name="steam_mod_nothing_usable">✗ %1$d — nothing usable downloaded (if it needs ownership, use the browser/ggntw option).</string>
+    <string name="steam_mod_failed_usable">✗ %1$d — %2$s (if it needs ownership, use the browser/ggntw option).</string>
+    <string name="steam_mods_done">Mods done: %1$d downloaded, %2$d skipped. Saved to %3$s</string>
+    <string name="steam_item_not_found_manifest">✗ %1$d: not found / no content manifest.</string>
+    <string name="steam_item_info">item \'%1$s\' → app %2$d, manifest %3$d</string>
+    <string name="steam_no_workshop_depot">✗ could not resolve workshop depot for app %1$d</string>
+    <string name="steam_no_depot_key_ownership">✗ no depot key (item likely needs game ownership).</string>
+    <string name="steam_no_cdn_servers">✗ no CDN servers</string>
+    <string name="steam_manifest_download_failed">✗ manifest download failed: %1$s</string>
+    <string name="steam_manifest_ok_entries">manifest OK: %1$d entries, %2$d MB — downloading...</string>
+    <string name="steam_content_fetched">content fetched (%1$d MB)</string>
+
+    <!-- ===== game / mod downloader (SteamDownloadSpike) ===== -->
+    <string name="steam_tip_one_network">Tip: stay on ONE network (Wi-Fi or mobile) until the download finishes — switching mid-download can drop the sign-in.</string>
+    <string name="steam_connection_lost_gaveup">connection lost; gave up after %1$d attempt(s). %2$s</string>
+    <string name="steam_connection_lost_retry">Connection lost — reconnecting (attempt %1$d)...</string>
+    <string name="steam_workshop_mod">=== Workshop mod %1$d (app %2$d) ===</string>
+    <string name="steam_mod_not_found">✗ %1$d: not found, or no content on Steam.</string>
+    <string name="steam_mod_title">\'%1$s\'…</string>
+    <string name="steam_mod_installed">✓ mod %1$d installed: %2$s</string>
+    <string name="steam_mod_no_dll">" (no mod.yaml / DLL found: the game may not load it)"</string>
+    <string name="steam_mod_install_failed">✗ %1$d: install failed — %2$s</string>
+    <string name="steam_mod_zip_failed">✗ %1$d: zip failed — %2$s</string>
+    <string name="steam_mod_failed_plain">✗ mod %1$d — failed</string>
+    <string name="steam_mod_failed_detail">: %1$s</string>
+    <string name="steam_workshop_summary">Workshop: %1$d installed, %2$d failed.</string>
+    <string name="steam_mods_packed">Mods done: %1$d packed, %2$d skipped. Saved to %3$s</string>
+    <string name="steam_mods_error">Mods error: %1$s</string>
+    <string name="steam_no_workshop_key">✗ no key for the Workshop depot — is the game owned on this account?</string>
+    <string name="steam_found_partial">Found partial download — resuming where it stopped…</string>
+    <string name="steam_manifest_only_prefix">"[manifest-only] "</string>
+    <string name="steam_attempt_prefix">"[attempt %1$d] "</string>
+    <string name="steam_attempt_failed">attempt %1$d failed: %2$s</string>
+    <string name="steam_download_failed_after">download FAILED after %1$d attempts: %2$s</string>
+    <string name="steam_cannot_create_instance_dir">Cannot create the instance folder: %1$s</string>
+    <string name="steam_no_cdn_servers_done">No CDN servers available.</string>
+    <string name="steam_no_build_resolved">Could not resolve a build to download.</string>
+    <string name="steam_depot_manifest">Depot %1$d, manifest %2$s</string>
+    <string name="steam_depot_build">, build %1$d</string>
+    <string name="steam_dlcs_saved">DLCs saved: %1$s (%2$s).</string>
+    <string name="steam_dlcs_list">DLCs: %1$s.</string>
+    <string name="steam_instance_downloaded">Instance \'%1$s\' downloaded — ready to launch.</string>
+    <string name="steam_no_depot_key_game">No depot key — is Oxygen Not Included owned on this account?</string>
+    <string name="steam_no_depot_key_dlc">No key for the DLC depot %1$d — is the DLC owned on this account?</string>
+    <string name="steam_manifest_failed_cap">Manifest download failed: %1$s</string>
+    <string name="steam_manifest_ok_files">Manifest OK: %1$d files, %2$d MB.</string>
+    <string name="steam_manifest_fetched_only">Manifest fetched OK (no content downloaded).</string>
+    <string name="steam_resuming_files">Resuming — %1$d files already downloaded.</string>
+    <string name="steam_downloading_files">Downloading %1$d files with %2$d workers…</string>
+    <string name="steam_dlcs_unreadable">DLCs: the game\'s Steam data could not be read; skipped.</string>
+    <string name="steam_dlcs_purchases_unreadable">DLCs: the account\'s purchases could not be read; skipped.</string>
+    <string name="steam_dlcs_none">DLCs on this account: none.</string>
+    <string name="steam_dlcs_on_account">DLCs on this account: %1$s.</string>
+    <string name="steam_dlc_depot">DLC %1$d: depot %2$d…</string>
+    <string name="steam_dlc_depot_named">DLC %1$d: depot %2$d (%3$s)…</string>
+    <string name="steam_dlc_depot_failed">DLC %1$d: depot %2$d failed — %3$s</string>
+    <string name="steam_packing_dlc_copy">Packing the DLC copy: %1$s</string>
+    <string name="steam_dlc_copy_saved">DLC copy saved: %1$s (%2$d MB).</string>
+    <string name="steam_dlc_copy_not_saved">DLC copy not saved: %1$s (grant All-files access?)</string>
+    <string name="steam_sim_lib_macos">Simulation library: macOS depot %1$d…</string>
+    <string name="steam_sim_lib_note">Note: the Linux build was chosen by hand; the simulation library is the newest public one and may not match it.</string>
+    <string name="steam_sim_lib_up_to_date">Simulation library already up to date.</string>
+    <string name="steam_sim_lib_downloaded">Simulation library downloaded (%1$d KB).</string>
+    <string name="steam_cdn_busy_retry">Steam CDN busy — retrying… (%1$d / %2$d MB)</string>
+    <string name="steam_pct_mb">%1$d%%  (%2$d / %3$d MB)</string>
+    <string name="steam_instance_installed">Instance \'%1$s\' is now installed (%2$d).</string>
+    <string name="steam_download_finished_packing">Download finished. Packing a backup copy (a few GB — this takes a few minutes; keep the app open): %1$s</string>
+    <string name="steam_backup_saved">Backup saved: %1$s (%2$d MB). You can delete it from the Downloads folder if you need the space.</string>
+    <string name="steam_backup_skipped">Backup copy skipped: %1$s</string>
+
+    <!-- ===== workshop HTTP downloader (WorkshopHttpDownloader) ===== -->
+    <string name="wh_cannot_create_dir">Cannot create %1$s (grant All-files access?)</string>
+    <string name="wh_not_found">✗ %1$d: not found on Steam.</string>
+    <string name="wh_not_oni_mod">✗ %1$d: \'%2$s\' is not an Oxygen Not Included mod.</string>
+    <string name="wh_no_link">✗ %1$d: \'%2$s\' has no download link.</string>
+    <string name="wh_ok">✓ %1$s</string>
+    <string name="wh_failed_detail">✗ %1$d: %2$s</string>
+    <string name="wh_http_error">✗ HTTP %1$d for %2$s</string>
+    <string name="wh_cannot_save">✗ cannot save %1$s</string>
+
+    <!-- ===== Steam Cloud (SteamCloudSpike) ===== -->
+    <string name="cloud_logged_on_request_list">Logged on. Requesting cloud file list for app %1$d...</string>
+    <string name="cloud_changelist">Cloud changelist #%1$d: %2$d files, %3$d path prefixes %4$s</string>
+    <string name="cloud_nothing_in_cloud">Nothing in the cloud for this game.</string>
+    <string name="cloud_found_saves">Found %1$d save(s) in the cloud.</string>
+    <string name="cloud_unsafe_path">Ignoring a cloud file with an unsafe path: %1$s</string>
+    <string name="cloud_enum_zero">Cloud enumeration OK: 0 files. Nothing to download.</string>
+    <string name="cloud_no_pull_target">internal: no pull target</string>
+    <string name="cloud_cannot_create_temp">Cannot create the temporary folder: %1$s</string>
+    <string name="cloud_world_unchanged">World %1$s (%2$d files): unchanged, skipping.</string>
+    <string name="cloud_world_downloading">World %1$s (%2$d files): downloading…</string>
+    <string name="cloud_world_failed">FAILED world %1$s: not every file came through, so it will not be installed.</string>
+    <string name="cloud_world_downloaded">Downloaded world %1$s (%2$d files).</string>
+    <string name="cloud_unchanged_skipping">Unchanged, skipping: %1$s</string>
+    <string name="cloud_downloaded_label">Downloaded: %1$s (%2$d B)</string>
+    <string name="cloud_downloaded_label_kb">Downloaded: %1$s (%2$d KB)</string>
+    <string name="cloud_downloaded_files">Downloaded %1$d file(s)</string>
+    <string name="cloud_world_folders">" (%1$d world folder(s))"</string>
+    <string name="cloud_already_up_to_date">, %1$d already up to date</string>
+    <string name="cloud_failed_count">, %1$d failed</string>
+    <string name="cloud_worlds_skipped">" — %1$d world(s) skipped"</string>
+    <string name="cloud_disconnected_suffix">. Disconnected from Steam.</string>
+    <string name="cloud_not_colony_files">, %1$d not colony files</string>
+    <string name="cloud_cloud_enum_failed">cloud enumeration failed: %1$s</string>
+    <string name="cloud_folder">Cloud folder: %1$s</string>
+    <string name="cloud_nothing_sent">Nothing sent.</string>
+    <string name="cloud_all_in_cloud">Everything chosen is already in the cloud (%1$d file(s)).</string>
+    <string name="cloud_nothing_to_send">Nothing to send.</string>
+    <string name="cloud_sending_files">Sending %1$d file(s)…</string>
+    <string name="cloud_sent_label">Sent: %1$s</string>
+    <string name="cloud_upload_error">Upload error: %1$s</string>
+    <string name="cloud_sent_files">Sent %1$d file(s)</string>
+    <string name="cloud_already_in_cloud">, %1$d already in the cloud</string>
+    <string name="cloud_pc_syncs_oni">" Your PC picks them up the next time Steam syncs Oxygen Not Included."</string>
+    <string name="cloud_pc_syncs_valheim">" Your PC will pick them up next time Steam syncs Valheim."</string>
+    <string name="cloud_world_deleted_locally">World %1$s was deleted on this phone since the last sync — removing it from the cloud (%2$d files).</string>
+    <string name="cloud_nothing_to_send_all_match">Nothing to send — every save already matches the cloud.</string>
+    <string name="cloud_nothing_to_send_no_saves">Nothing to send: no saves in %1$s</string>
+    <string name="cloud_save_files_match">%1$d save file(s) already match the cloud — skipping those.</string>
+    <string name="cloud_world_folders_match">%1$d world folder(s) already match the cloud — skipping those.</string>
+    <string name="cloud_cancelled_nothing_sent">Cancelled — nothing was sent.</string>
+    <string name="cloud_removing_files">Removing %1$d file(s) from the cloud (deleted here since the last sync).</string>
+    <string name="cloud_opening_batch">Opening upload batch for %1$d file(s)…</string>
+    <string name="cloud_opening_batch_detail">" in %1$d save file(s) and %2$d world folder(s)"</string>
+    <string name="cloud_replacing_world">Replacing world %1$s (%2$d files, %3$d to send</string>
+    <string name="cloud_creating_world">Creating world %1$s (%2$d files, %3$d to send</string>
+    <string name="cloud_world_old_to_remove">, %1$d old to remove</string>
+    <string name="cloud_replacing_file">Replacing %1$s (%2$d B)…</string>
+    <string name="cloud_creating_file">Creating %1$s (%2$d B)…</string>
+    <string name="cloud_sent_world">Sent: world %1$s (%2$d files, %3$d uploaded).</string>
+    <string name="cloud_upload_batch_error">Upload batch error: %1$s</string>
+    <string name="cloud_world_partial">World %1$s did not upload completely — leaving its previous save in the cloud; send again to finish.</string>
+    <string name="cloud_removing_outdated">Removing %1$d outdated world file(s) from the cloud…</string>
+    <string name="cloud_remove_outdated_failed">Could not remove the outdated world files: %1$s. The world itself was sent; sending again retries the cleanup.</string>
+    <string name="cloud_send_complete">Send complete: %1$d file(s) uploaded</string>
+    <string name="cloud_removed_from_cloud">, %1$d removed from the cloud</string>
+    <string name="cloud_retrying">Retrying %1$s (%2$d/%3$d)…</string>
+    <string name="cloud_failed_sent_committed">FAILED %1$s (sent=%2$s committed=%3$s)</string>
+    <string name="cloud_failed_detail">FAILED %1$s: %2$s</string>
+    <string name="cloud_failed_network_aborts">FAILED %1$s: network aborts after %2$d attempts.</string>
+    <string name="cloud_failed_encrypted">FAILED %1$s: ENCRYPTED (magic %2$s) — need the cloud key; skipping.</string>
+    <string name="cloud_failed_undecodable">FAILED %1$s: undecodable (magic %2$s).</string>
+    <string name="cloud_failed_sha1">FAILED %1$s: SHA-1 mismatch (got %2$s).</string>
+
+    <!-- ===== misc UI ===== -->
+    <string name="fps_counter">FPS: %1$s</string>
+    <string name="done_prefix">Done: %1$s</string>
+    <string name="steam_app_token_got">got</string>
+    <string name="steam_app_token_none">none (anon)</string>
+    <string name="cloud_world_downloaded_reused">Downloaded world %1$s (%2$d files, %3$d already on the phone).</string>
+    <string name="cloud_files_count">%1$d file(s)</string>
+    <string name="cloud_world_folders_count">%1$d world folder(s)</string>
+    <string name="cloud_join_comma">, </string>
+    <string name="cloud_nothing_to_send_all_match_detail">Nothing to send — every save already matches the cloud (%1$s).</string>
+</resources>

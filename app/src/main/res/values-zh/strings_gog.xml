@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Download from GOG" (GogDownloadFragment) and the GOG installer path in InstallerService. -->
+<resources>
+    <string name="gog_dl_menu">从 GOG 下载</string>
+    <string name="gog_title">下载《缺氧》</string>
+    <string name="gog_login_note">使用你的 GOG 邮箱和密码登录。如果平时通过关联账号登录，在应用内无法完成——请先为 GOG 设置密码：gog.com → 登录 → 重置密码。</string>
+    <string name="gog_disclaimer_title">免责声明</string>
+    <string name="gog_disclaimer_text">OxyDroid 绝不会看到你的密码——你在 GOG 自己的页面上输入它。访问令牌只保存在内存中，应用关闭即消失；登录 Cookie 会留在这个应用的私有存储里，这样不必每次都重新登录，退出登录会同时清除两者。</string>
+    <string name="gog_login_finishing">正在完成登录…</string>
+    <string name="gog_login_ok">已登录 GOG</string>
+    <string name="gog_login_failed">登录失败：%1$s</string>
+    <string name="gog_user_id">用户 ID：%1$s</string>
+    <string name="gog_check_library">检查游戏库</string>
+    <string name="gog_sign_out">退出登录</string>
+    <string name="gog_checking">正在读取游戏库…</string>
+    <string name="gog_probe_failed">检查游戏库失败：%1$s</string>
+    <string name="gog_scanning">正在检查你的游戏库——%1$d / %2$d</string>
+    <string name="gog_no_game">这个 GOG 账户里没有《缺氧》。</string>
+    <string name="gog_nothing_linux">这个账户里没有带 Linux 安装程序的条目。</string>
+    <string name="gog_download">下载</string>
+    <string name="gog_queued">已排队</string>
+    <string name="gog_downloading">正在下载…</string>
+    <string name="gog_percent">%1$d%%</string>
+    <string name="gog_create_instance">创建实例</string>
+    <string name="gog_item_installer">%1$s · %2$s</string>
+    <string name="gog_item_dlc">DLC · %1$s</string>
+    <string name="gog_dlc_ready">已下载</string>
+    <string name="gog_dlc_with_game">%1$s\n创建实例时会与游戏一并安装。</string>
+    <string name="gog_dlc_pending_title">DLC 仍在下载</string>
+    <string name="gog_dlc_pending_message">部分 DLC 还没有下载完，新实例会缺少它们。仍要创建这个实例吗？</string>
+    <string name="gog_create_anyway">仍要创建</string>
+    <string name="gog_keepalive">正在从 GOG 下载——你可以切换到其他应用</string>
+    <string name="gog_download_interrupted">下载被中断。再次点击“%1$s”即可继续。</string>
+    <string name="gog_download_failed">下载失败：%1$s</string>
+    <string name="gog_extracting">正在解压 GOG 安装程序…</string>
+    <string name="gog_install_not_oni">这个 GOG 安装程序里没有《缺氧》的 Linux 版。</string>
+    <string name="gog_storage_title">需要存储权限</string>
+    <string name="gog_storage_message">GOG 安装程序会保存到公共的 Download/OxyDroid 文件夹，方便你查看、分享和重复使用。请为 OxyDroid 授予“所有文件访问权限”，然后再次点击“下载”。</string>
+    <string name="gog_storage_grant">授予</string>
+</resources>

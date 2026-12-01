@@ -323,11 +323,11 @@ public class LauncherActivity extends AppCompatActivity {
     /** Import mods from a picked .zip into the selected instance's Mods folder. */
     private void importModsFromZip(Uri uri) {
         final GameInstance instance = currentInstance();
-        if (instance == null) { toast("Create a game instance first, then import mods."); return; }
+        if (instance == null) { toast(getString(R.string.code_create_instance_first)); return; }
 
         final File modsDir = new File(instance.getGamePath(), "Mods");
         final String fallback = guessZipName(uri);
-        toast("Importing mods…");
+        toast(getString(R.string.code_importing_mods));
 
         new Thread(() -> {
             File cacheZip = new File(getCacheDir(), "import_mods.zip");
@@ -337,7 +337,7 @@ public class LauncherActivity extends AppCompatActivity {
                 int n;
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             } catch (Exception ex) {
-                ui.post(() -> toast("Read failed: " + ex.getMessage()));
+                ui.post(() -> toast(getString(R.string.code_read_failed, ex.getMessage())));
                 return;
             }
             ModImporter.Result res = ModImporter.importZip(cacheZip, modsDir, fallback);
@@ -345,11 +345,11 @@ public class LauncherActivity extends AppCompatActivity {
             cacheZip.delete();
             ui.post(() -> {
                 if (res.ok()) {
-                    toast("Imported " + res.imported.size() + " mod(s) into " + instance.getName()
-                            + ": " + android.text.TextUtils.join(", ", res.imported));
+                    toast(getString(R.string.code_imported_mods, res.imported.size(), instance.getName(),
+                            android.text.TextUtils.join(", ", res.imported)));
                 } else {
-                    String msg = res.errors.isEmpty() ? "no mod found in zip" : res.errors.get(0);
-                    toast("Import failed: " + msg);
+                    String msg = res.errors.isEmpty() ? getString(R.string.code_no_mod_in_zip) : res.errors.get(0);
+                    toast(getString(R.string.code_import_failed, msg));
                 }
             });
         }).start();
@@ -371,7 +371,7 @@ public class LauncherActivity extends AppCompatActivity {
 
     /** Ask which instance to act on (skips the dialog when there's only one), then continue. */
     private void chooseInstanceThen(java.util.function.Consumer<GameInstance> cont) {
-        chooseInstanceThen(cont, () -> toast("Create a game instance first."));
+        chooseInstanceThen(cont, () -> toast(getString(R.string.code_create_instance_first_short)));
     }
 
     private void chooseInstanceThen(java.util.function.Consumer<GameInstance> cont, Runnable onEmpty) {
@@ -384,7 +384,7 @@ public class LauncherActivity extends AppCompatActivity {
         String[] names = new String[all.size()];
         for (int i = 0; i < all.size(); i++) names[i] = all.get(i).getName();
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Which instance?")
+                .setTitle(getString(R.string.code_which_instance))
                 .setItems(names, (d, which) -> cont.accept(all.get(which)))
                 .show();
     }
@@ -394,7 +394,7 @@ public class LauncherActivity extends AppCompatActivity {
     /** Fetch the latest GitHub release tag and compare it to the installed version. */
     private void checkForUpdates() {
         final String installed = installedVersion();
-        toast("Checking for updates…");
+        toast(getString(R.string.code_checking_updates));
         new Thread(() -> {
             String[] res = fetchLatestTag();   // {tag, error}
             final String fLatest = res[0], fErr = res[1];
@@ -502,20 +502,24 @@ public class LauncherActivity extends AppCompatActivity {
         boolean upToDate = norm != null && norm.equals(installed);
         String msg;
         if (latest == null) {
-            msg = "Installed: " + installed + "\n\nCouldn't check the latest version"
+            msg = getString(R.string.code_version_installed, installed) + "\n\n"
+                    + getString(R.string.code_version_check_failed)
                     + (err != null ? " (" + err + ")" : "") + ".";
         } else if (upToDate) {
-            msg = "Installed: " + installed + "\nLatest: " + latest + "\n\nYou're up to date.";
+            msg = getString(R.string.code_version_installed, installed) + "\n"
+                    + getString(R.string.code_version_latest, latest) + "\n\n"
+                    + getString(R.string.code_version_up_to_date);
         } else {
-            msg = "Installed: " + installed + "\nLatest on GitHub: " + latest
-                    + "\n\nA newer version is available.";
+            msg = getString(R.string.code_version_installed, installed) + "\n"
+                    + getString(R.string.code_version_latest_github, latest)
+                    + "\n\n" + getString(R.string.code_version_new_available);
         }
         MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(this)
-                .setTitle("App version")
+                .setTitle(getString(R.string.code_app_version))
                 .setMessage(msg)
-                .setNegativeButton("Close", null);
+                .setNegativeButton(R.string.code_close, null);
         if (latest == null || !upToDate) {
-            b.setPositiveButton("Open GitHub", (d, w) -> openUrl(getString(R.string.url_github_releases)));
+            b.setPositiveButton(R.string.code_open_github, (d, w) -> openUrl(getString(R.string.url_github_releases)));
         }
         b.show();
     }
@@ -537,7 +541,7 @@ public class LauncherActivity extends AppCompatActivity {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
         } catch (Exception e) {
-            toast("Couldn't open link: " + url);
+            toast(getString(R.string.code_couldnt_open_link, url));
         }
     }
 

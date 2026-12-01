@@ -151,7 +151,7 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
         Thread w = workerThread;
         if (w != null) w.interrupt();        // break the chunk .get() / Deferred wait
         try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
-        done("Download cancelled.");
+        done(UiText.s(R.string.steam_download_cancelled));
     }
 
     @Override
@@ -165,27 +165,27 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
             manager.subscribe(DisconnectedCallback.class, this::onDisconnected);
             manager.subscribe(LoggedOnCallback.class, this::onLoggedOn);
             running = true;
-            progress("Connecting to Steam (anonymous)...");
+            progress(UiText.s(R.string.steam_connecting_anon));
             steamClient.connect();
             while (running) manager.runWaitCallbacks(1000L);
             Log.i(TAG, "Anon downloader loop ended");
             // Safety net: if the loop ended without any terminal result (e.g. Steam dropped the
             // connection before anonymous logon), still fire done() so the UI leaves the
             // "downloading" state and the keep-alive service is stopped — otherwise it looks frozen.
-            if (!doneEmitted) done("Stopped before finishing — please try again.");
+            if (!doneEmitted) done(UiText.s(R.string.steam_stopped_early));
         } catch (Throwable t) {
             if (running) {
                 Log.e(TAG, "SteamAnonModDownloader crashed", t);
-                done("crash: " + t);
+                done(UiText.s(R.string.steam_crash, String.valueOf(t)));
             } else {
                 Log.i(TAG, "Callback loop stopped: " + t);
-                if (!doneEmitted) done("Stopped.");
+                if (!doneEmitted) done(UiText.s(R.string.steam_stopped));
             }
         }
     }
 
     private void onConnected(ConnectedCallback cb) {
-        progress("Connected. Logging on anonymously (no account)...");
+        progress(UiText.s(R.string.steam_connected_anon));
         steamUser.logOnAnonymous();
     }
 
@@ -195,24 +195,23 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
         // giving up, otherwise a transient drop kills the whole download.
         if (!started && connectAttempts < MAX_CONNECT_ATTEMPTS) {
             connectAttempts++;
-            progress("Connection dropped — retrying (" + connectAttempts + "/" + MAX_CONNECT_ATTEMPTS + ")...");
+            progress(UiText.s(R.string.steam_reconnect_drop, connectAttempts, MAX_CONNECT_ATTEMPTS));
             try { Thread.sleep(2000L); } catch (InterruptedException ignored) {}
             if (!running) return;   // cancelled while waiting to reconnect
             steamClient.connect();
             return;
         }
         if (!started) {
-            done("Could not connect to Steam after " + connectAttempts
-                    + " attempts. Check your connection and try again.");
+            done(UiText.s(R.string.steam_connect_failed_attempts, connectAttempts));
         } else {
-            progress("Disconnected.");
+            progress(UiText.s(R.string.steam_disconnected));
         }
         running = false;
     }
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("Anonymous logon failed: " + cb.getResult());
+            done(UiText.s(R.string.steam_anon_logon_failed, String.valueOf(cb.getResult())));
             running = false;
             return;
         }
@@ -230,15 +229,15 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
         int ok = 0, skipped = 0;
         try {
             if (!downloadsDir.exists() && !downloadsDir.mkdirs()) {
-                done("Cannot create downloads folder: " + downloadsDir + " (grant All-files access?)");
+                done(UiText.s(R.string.steam_cannot_create_downloads_dir, String.valueOf(downloadsDir)));
                 return;
             }
             for (Long id : workshopIds) {
-                if (!running) { progress("Aborted (disconnected)."); break; }
-                progress("=== Workshop item " + id + " (anonymous) ===");
+                if (!running) { progress(UiText.s(R.string.steam_aborted_disconnected)); break; }
+                progress(UiText.s(R.string.steam_workshop_item_anon, id));
                 File work = new File(tmpRoot, String.valueOf(id));
                 deleteRecursive(work);
-                if (!work.mkdirs()) { progress("✗ " + id + ": cannot create work dir"); skipped++; continue; }
+                if (!work.mkdirs()) { progress(UiText.s(R.string.steam_cannot_create_workdir, id)); skipped++; continue; }
 
                 try {
                     if (downloadOne(cdn, id, work) && containsAboutXml(work)) {
@@ -246,25 +245,23 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
                         File zip = new File(downloadsDir, sanitizeFileName(lastTitle) + "_" + id + ".zip");
                         ZipUtil.zipDir(work, zip);
                         storage.publishToMediaIndex(zip, "application/zip");   // picker visibility
-                        progress("✓ " + id + " → " + zip.getAbsolutePath());
+                        progress(UiText.s(R.string.steam_mod_saved_path, id, zip.getAbsolutePath()));
                         ok++;
                     } else {
-                        progress("✗ " + id + " — nothing usable downloaded "
-                                + "(if it needs ownership, use the browser/ggntw option).");
+                        progress(UiText.s(R.string.steam_mod_nothing_usable, id));
                         skipped++;
                     }
                 } catch (Throwable t) {
                     Log.e(TAG, "item " + id + " failed", t);
-                    progress("✗ " + id + " — " + describe(t)
-                            + " (if it needs ownership, use the browser/ggntw option).");
+                    progress(UiText.s(R.string.steam_mod_failed_usable, id, describe(t)));
                     skipped++;
                 }
                 deleteRecursive(work);
             }
-            done("Mods done: " + ok + " downloaded, " + skipped + " skipped. Saved to " + downloadsDir);
+            done(UiText.s(R.string.steam_mods_done, ok, skipped, String.valueOf(downloadsDir)));
         } catch (Throwable t) {
             Log.e(TAG, "downloadAll crashed", t);
-            done("error: " + describe(t));
+            done(UiText.s(R.string.steam_error, describe(t)));
         } finally {
             running = false;
             try { steamUser.logOff(); } catch (Throwable ignored) {}
@@ -276,25 +273,25 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
         PubInfo info = resolvePublishedFile(id);
         lastTitle = info.title;
         if (!info.ok || info.consumerAppId <= 0 || info.hcontentFile == 0) {
-            progress("✗ " + id + ": not found / no content manifest.");
+            progress(UiText.s(R.string.steam_item_not_found_manifest, id));
             return false;
         }
         int appId = info.consumerAppId;
-        progress("item '" + info.title + "' → app " + appId + ", manifest " + info.hcontentFile);
+        progress(UiText.s(R.string.steam_item_info, info.title, appId, info.hcontentFile));
 
         int depot = resolveWorkshopDepot(appId);
-        if (depot <= 0) { progress("✗ could not resolve workshop depot for app " + appId); return false; }
+        if (depot <= 0) { progress(UiText.s(R.string.steam_no_workshop_depot, appId)); return false; }
 
         byte[] depotKey = getDepotKey(depot, appId);
         if (depotKey == null) {
-            progress("✗ no depot key (item likely needs game ownership).");
+            progress(UiText.s(R.string.steam_no_depot_key_ownership));
             return false;
         }
 
         SteamContent content = steamClient.getHandler(SteamContent.class);
         List<Server> servers = awaitDeferred(
                 content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000);
-        if (servers == null || servers.isEmpty()) { progress("✗ no CDN servers"); return false; }
+        if (servers == null || servers.isEmpty()) { progress(UiText.s(R.string.steam_no_cdn_servers)); return false; }
 
         long requestCode = awaitDeferred(
                 content.getManifestRequestCode(depot, appId, info.hcontentFile, "public", null,
@@ -319,7 +316,7 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
             }
         }
         if (manifest == null) {
-            progress("✗ manifest download failed: " + describe(lastErr));
+            progress(UiText.s(R.string.steam_manifest_download_failed, describe(lastErr)));
             return false;
         }
 
@@ -328,8 +325,7 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
         for (FileData f : files) {
             if (!f.getFlags().contains(EDepotFileFlag.Directory)) totalBytes += f.getTotalSize();
         }
-        progress("manifest OK: " + files.size() + " entries, "
-                + (totalBytes / (1024 * 1024)) + " MB — downloading...");
+        progress(UiText.s(R.string.steam_manifest_ok_entries, files.size(), totalBytes / (1024 * 1024)));
 
         // CDN edge nodes throw transient 503s under load; rotate across the server list and retry per chunk.
         int serverIdx = Math.max(firstGood, 0);
@@ -382,7 +378,7 @@ public class SteamAnonModDownloader implements Runnable, Cancellable {
                 }
             }
         }
-        progress("content fetched (" + (doneBytes / (1024 * 1024)) + " MB)");
+        progress(UiText.s(R.string.steam_content_fetched, doneBytes / (1024 * 1024)));
         return true;
     }
 

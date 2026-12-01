@@ -17,6 +17,7 @@ public class OxyDroidApplication extends Application {
     public void onCreate() {
         super.onCreate();
         APP = this;
+        UiText.init(this);   // localized strings for the background Steam workers
         installCrashLogger();          // FIRST — so even early-startup crashes get recorded
         // Main process vs ":fmoddec" (the offline FMOD audio decoder), decided up front: both the
         // native libraries below and the session log must stay out of the secondary process.

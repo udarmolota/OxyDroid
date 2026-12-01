@@ -467,7 +467,7 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
         // Classic counter ("FPS: XX", top-left), exactly as it always was.
         if (hud == LauncherPreferences.HUD_FPS) {
             fpsText = new android.widget.TextView(this);
-            fpsText.setText("FPS: --");
+            fpsText.setText(getString(R.string.fps_counter, "--"));
             fpsText.setTextColor(0xFF00FF66);                 // green, readable over any scene
             fpsText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
             fpsText.setShadowLayer(4f, 0f, 0f, 0xFF000000);   // outline so it reads on light scenes
@@ -693,7 +693,8 @@ public class GameActivity extends Activity implements SurfaceHolder.Callback {
             if (fpsLastTimeMs != 0) {
                 long dFrames = count - fpsLastCount;
                 long dMs = now - fpsLastTimeMs;
-                if (dMs > 0) fpsText.setText("FPS: " + Math.round(dFrames * 1000.0 / dMs));
+                if (dMs > 0) fpsText.setText(getString(R.string.fps_counter,
+                        String.valueOf(Math.round(dFrames * 1000.0 / dMs))));
             }
             fpsLastCount = count;
             fpsLastTimeMs = now;

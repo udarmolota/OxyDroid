@@ -267,7 +267,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         Thread w = workerThread;
         if (w != null) w.interrupt();        // break DepotDownloader's awaitCompletion()
         try { if (steamClient != null) steamClient.disconnect(); } catch (Throwable ignored) {}
-        done("Download cancelled.");
+        done(UiText.s(R.string.steam_download_cancelled));
     }
 
     @Override
@@ -287,9 +287,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             manager.subscribe(LicenseListCallback.class, this::onLicenseList);
 
             running = true;
-            progress("Tip: stay on ONE network (Wi-Fi or mobile) until the download finishes — "
-                    + "switching mid-download can drop the sign-in.");
-            progress("Connecting to Steam...");
+            progress(UiText.s(R.string.steam_tip_one_network));
+            progress(UiText.s(R.string.steam_connecting));
             steamClient.connect();
             while (running) {
                 manager.runWaitCallbacks(1000L);
@@ -297,10 +296,10 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             Log.i(TAG, "Spike loop ended");
             // Safety net: never leave the UI stuck in "downloading" if the loop ended without a
             // terminal result (e.g. a disconnect path that set running=false but did not call done()).
-            if (!doneEmitted) done("Stopped before finishing — please try again.");
+            if (!doneEmitted) done(UiText.s(R.string.steam_stopped_early));
         } catch (Throwable t) {
             Log.e(TAG, "SteamDownloadSpike crashed", t);
-            done("crash: " + t);
+            done(UiText.s(R.string.steam_crash, String.valueOf(t)));
         } finally {
             // ALWAYS tear the connection down on the way out. Otherwise a failed/finished session
             // (e.g. auth cancelled when the device switched Wi-Fi↔mobile) leaves an ORPHANED
@@ -316,12 +315,12 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         try {
             // Reconnect path: reuse the in-memory token, no second Steam Mobile approval.
             if (refreshToken != null) {
-                progress("Reconnected. Logging on with cached session...");
+                progress(UiText.s(R.string.steam_reconnected_cached));
                 logOnWithToken();
                 return;
             }
 
-            progress("Connected. Authenticating '" + username + "'...");
+            progress(UiText.s(R.string.steam_connected_auth, username));
             authAttempts++;
             AuthSessionDetails details = new AuthSessionDetails();
             details.username = username;
@@ -332,7 +331,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
             CredentialsAuthSession session =
                     new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
-            progress("Approve the sign-in in your Steam Mobile app...");
+            progress(UiText.s(R.string.steam_approve_mobile));
 
             AuthPollResult poll = session.pollingWaitForResult().get();
             accountName = poll.getAccountName();
@@ -351,11 +350,10 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                     (t instanceof java.util.concurrent.CancellationException)
                             || (t.getCause() instanceof java.util.concurrent.CancellationException);
             if (connectionDropped && !cancelled && authAttempts < MAX_AUTH_ATTEMPTS) {
-                progress("Sign-in interrupted by a connection drop — reconnecting and asking you to "
-                        + "approve again (attempt " + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
+                progress(UiText.s(R.string.steam_signin_interrupted, authAttempts, MAX_AUTH_ATTEMPTS));
                 // running stays true → onDisconnected reconnects → onConnected re-runs the sign-in.
             } else {
-                done("auth error: " + describe(t));
+                done(UiText.s(R.string.steam_auth_error, describe(t)));
                 running = false;
             }
         }
@@ -366,7 +364,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         lod.setUsername(accountName);
         lod.setAccessToken(refreshToken);
         lod.setLoginID(149);
-        progress("Logging in...");
+        progress(UiText.s(R.string.steam_logging_in));
         steamUser.logOn(lod);
     }
 
@@ -377,13 +375,13 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
             running = false;
             if (!downloadCompleted && !cb.isUserInitiated()) {
-                done("connection lost; gave up after " + downloadAttempts + " attempt(s). "
-                        + (lastError != null ? describe(lastError) : ""));
+                done(UiText.s(R.string.steam_connection_lost_gaveup, downloadAttempts,
+                        lastError != null ? describe(lastError) : ""));
             }
             return;
         }
         // Transient drop mid-download — reconnect and let onLicenseList re-trigger the attempt.
-        progress("Connection lost — reconnecting (attempt " + (downloadAttempts + 1) + ")...");
+        progress(UiText.s(R.string.steam_connection_lost_retry, downloadAttempts + 1));
         downloadStarted = false;
         try { Thread.sleep(2000L); } catch (InterruptedException ignored) {}
         if (!running) return;   // cancelled while waiting to reconnect
@@ -392,22 +390,22 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("logOn failed: " + cb.getResult());
+            done(UiText.s(R.string.steam_logon_failed, String.valueOf(cb.getResult())));
             running = false;
             return;
         }
-        progress("Logged on. Waiting for license list...");
+        progress(UiText.s(R.string.steam_logged_on_wait_licenses));
         // The download starts in onLicenseList (DepotDownloader needs the account's licenses).
     }
 
     private void onLicenseList(LicenseListCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("license list failed: " + cb.getResult());
+            done(UiText.s(R.string.steam_license_list_failed, String.valueOf(cb.getResult())));
             running = false;
             return;
         }
         licenseList = cb.getLicenseList();
-        progress("Got " + (licenseList == null ? 0 : licenseList.size()) + " licenses.");
+        progress(UiText.s(R.string.steam_got_licenses, licenseList == null ? 0 : licenseList.size()));
 
         // Start exactly one download attempt per (re)connect; never while one is in flight or done.
         if (downloadStarted || downloadInProgress || downloadCompleted) return;
@@ -434,16 +432,16 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         if (modsUserDataDir == null) lastModZips.clear();
         try {
             if (modsUserDataDir == null && !downloadsDir.exists() && !downloadsDir.mkdirs()) {
-                done("Cannot create downloads folder: " + downloadsDir + " (grant All-files access?)");
+                done(UiText.s(R.string.steam_cannot_create_downloads_dir, String.valueOf(downloadsDir)));
                 running = false;
                 return;
             }
             for (Long id : workshopIds) {
-                if (!running) { progress("Aborted (disconnected)."); break; }
-                progress("=== Workshop mod " + id + " (app " + APP_ID + ") ===");
+                if (!running) { progress(UiText.s(R.string.steam_aborted_disconnected)); break; }
+                progress(UiText.s(R.string.steam_workshop_mod, id, APP_ID));
                 File work = new File(tmpRoot, String.valueOf(id));
                 deleteRecursive(work);
-                if (!work.mkdirs()) { progress("✗ " + id + ": cannot create work dir"); skipped++; continue; }
+                if (!work.mkdirs()) { progress(UiText.s(R.string.steam_cannot_create_workdir, id)); skipped++; continue; }
                 lastError = null;
                 boolean got = false;
                 String title = null;
@@ -454,9 +452,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                     SteamAnonModDownloader.PubInfo info = SteamAnonModDownloader.resolvePublishedFile(id);
                     title = info.title;
                     if (!info.ok || info.hcontentFile == 0) {
-                        progress("✗ " + id + ": not found, or no content on Steam.");
+                        progress(UiText.s(R.string.steam_mod_not_found, id));
                     } else {
-                        progress("'" + info.title + "'…");
+                        progress(UiText.s(R.string.steam_mod_title, info.title));
                         got = downloadWorkshopItem(info.hcontentFile, work) && hasFiles(work);
                     }
                 } catch (Throwable t) {
@@ -470,12 +468,12 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                         ZipUtil.zipDir(work, zip);
                         List<String> odd = new ArrayList<>();
                         List<String> names = com.oxydroid.game.OniMods.importZip(zip, modsUserDataDir, String.valueOf(id), odd);
-                        progress("✓ mod " + id + " installed: " + String.join(", ", names)
-                                + (odd.isEmpty() ? "" : " (no mod.yaml / DLL found: the game may not load it)"));
+                        progress(UiText.s(R.string.steam_mod_installed, id, String.join(", ", names))
+                                + (odd.isEmpty() ? "" : UiText.s(R.string.steam_mod_no_dll)));
                         ok++;
                     } catch (Throwable t) {
                         Log.e(TAG, "install failed for mod " + id, t);
-                        progress("✗ " + id + ": install failed — " + describe(t));
+                        progress(UiText.s(R.string.steam_mod_install_failed, id, describe(t)));
                         skipped++;
                     } finally {
                         //noinspection ResultOfMethodCallIgnored
@@ -490,26 +488,26 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                         ZipUtil.zipDir(work, zip);
                         AppStorage.requireSingleton().publishToMediaIndex(zip, "application/zip");
                         lastModZips.add(zip);
-                        progress("✓ mod " + id + " → " + zip.getAbsolutePath());
+                        progress(UiText.s(R.string.steam_mod_saved_path, id, zip.getAbsolutePath()));
                         ok++;
                     } catch (Throwable t) {
                         Log.e(TAG, "zip failed for mod " + id, t);
-                        progress("✗ " + id + ": zip failed — " + describe(t));
+                        progress(UiText.s(R.string.steam_mod_zip_failed, id, describe(t)));
                         skipped++;
                     }
                 } else {
-                    progress("✗ mod " + id + " — failed"
-                            + (lastError != null ? (": " + describe(lastError)) : ""));
+                    progress(UiText.s(R.string.steam_mod_failed_plain, id)
+                            + (lastError != null ? UiText.s(R.string.steam_mod_failed_detail, describe(lastError)) : ""));
                     skipped++;
                 }
                 deleteRecursive(work);
             }
             done(modsUserDataDir != null
-                    ? "Workshop: " + ok + " installed, " + skipped + " failed."
-                    : "Mods done: " + ok + " packed, " + skipped + " skipped. Saved to " + downloadsDir);
+                    ? UiText.s(R.string.steam_workshop_summary, ok, skipped)
+                    : UiText.s(R.string.steam_mods_packed, ok, skipped, String.valueOf(downloadsDir)));
         } catch (Throwable t) {
             Log.e(TAG, "downloadMods crashed", t);
-            done("Mods error: " + describe(t));
+            done(UiText.s(R.string.steam_mods_error, describe(t)));
         } finally {
             running = false;
             downloadInProgress = false;
@@ -527,9 +525,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         KeyValue app = appInfo();
         int depot = app == null ? APP_ID : app.get("depots").get("workshopdepot").asInteger(APP_ID);
         byte[] key = getDepotKey(apps, depot, APP_ID);
-        if (key == null) { progress("✗ no key for the Workshop depot — is the game owned on this account?"); return false; }
+        if (key == null) { progress(UiText.s(R.string.steam_no_workshop_key)); return false; }
         List<Server> servers = awaitDeferred(content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000);
-        if (servers == null || servers.isEmpty()) { progress("✗ no CDN servers"); return false; }
+        if (servers == null || servers.isEmpty()) { progress(UiText.s(R.string.steam_no_cdn_servers)); return false; }
         long requestCode = awaitDeferred(
                 content.getManifestRequestCode(depot, APP_ID, manifestGid, "public", null, GlobalScope.INSTANCE), 30000);
         Client cdn = new Client(steamClient);
@@ -548,7 +546,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 Log.w(TAG, "workshop manifest via " + srv.getHost() + " failed: " + describe(e));
             }
         }
-        if (manifest == null) { progress("✗ manifest download failed: " + describe(lastErr)); return false; }
+        if (manifest == null) { progress(UiText.s(R.string.steam_manifest_download_failed, describe(lastErr))); return false; }
         for (FileData f : manifest.getFiles()) {
             if (!running) return false;
             String rel = sanitizeRel(f.getFileName());
@@ -649,25 +647,26 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         }
         if (downloadAttempts == 1) {
             File state = new File(installDir, ".DepotDownloader");
-            if (state.exists()) progress("Found partial download — resuming where it stopped…");
+            if (state.exists()) progress(UiText.s(R.string.steam_found_partial));
         }
         // Manifest: an explicit user build wins, otherwise an empty list = the newest build of the
         // public branch.
         List<Long> manifests = (manifestId > 0) ? List.of(manifestId) : List.of();
         String verLabel = (manifestId > 0) ? ("manifest " + manifestId) : "newest public build";
-        progress((manifestOnly ? "[manifest-only] " : "")
-                + "[attempt " + downloadAttempts + "] " + verLabel + " → " + installDir);
+        progress((manifestOnly ? UiText.s(R.string.steam_manifest_only_prefix) : "")
+                + UiText.s(R.string.steam_attempt_prefix, downloadAttempts)
+                + verLabel + " → " + installDir);
         try {
             runPipeline();
         } catch (Throwable t) {
             if (!running) {
-                done("Download cancelled.");
+                done(UiText.s(R.string.steam_download_cancelled));
             } else {
                 Log.e(TAG, "download crashed", t);
                 lastError = t;
-                progress("attempt " + downloadAttempts + " failed: " + describe(t));
+                progress(UiText.s(R.string.steam_attempt_failed, downloadAttempts, describe(t)));
                 if (downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS) {
-                    done("download FAILED after " + downloadAttempts + " attempts: " + describe(t));
+                    done(UiText.s(R.string.steam_download_failed_after, downloadAttempts, describe(t)));
                     running = false;
                     try { steamUser.logOff(); } catch (Throwable ignored) {}
                 }
@@ -694,36 +693,37 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
         File outDir = new File(installDir);
         if (!outDir.isDirectory() && !outDir.mkdirs()) {
-            done("Cannot create the instance folder: " + outDir);
+            done(UiText.s(R.string.steam_cannot_create_instance_dir, String.valueOf(outDir)));
             running = false; return;
         }
 
         Client cdn = new Client(steamClient);
         List<Server> servers = awaitDeferred(
                 content.getServersForSteamPipe(null, null, GlobalScope.INSTANCE), 30000);
-        if (servers == null || servers.isEmpty()) { done("No CDN servers available."); running = false; return; }
+        if (servers == null || servers.isEmpty()) { done(UiText.s(R.string.steam_no_cdn_servers_done)); running = false; return; }
 
         if (!dlcOnly) {
             long gid = (manifestId > 0) ? manifestId : resolveManifestGid(LINUX_DEPOT);
-            if (gid == 0L) { done("Could not resolve a build to download."); running = false; return; }
-            progress("Depot " + LINUX_DEPOT + ", manifest " + Long.toUnsignedString(gid)
-                    + (buildId > 0 ? (", build " + buildId) : ""));
+            if (gid == 0L) { done(UiText.s(R.string.steam_no_build_resolved)); running = false; return; }
+            progress(UiText.s(R.string.steam_depot_manifest, LINUX_DEPOT, Long.toUnsignedString(gid))
+                    + (buildId > 0 ? UiText.s(R.string.steam_depot_build, buildId) : ""));
             if (!downloadDepot(apps, content, cdn, servers, LINUX_DEPOT, gid, outDir, true)) return;
 
             fetchMacSimDll(apps, content, cdn, servers, outDir);
-            if (!running) { done("Download cancelled."); return; }
+            if (!running) { done(UiText.s(R.string.steam_download_cancelled)); return; }
         }
 
         String dlcs = downloadDlcs(apps, content, cdn, servers, outDir);
-        if (!running) { done("Download cancelled."); return; }
+        if (!running) { done(UiText.s(R.string.steam_download_cancelled)); return; }
 
         downloadCompleted = true;
         if (dlcOnly) {
             File zip = packDlcZip(outDir);
-            done(zip == null ? "DLCs: " + dlcs + "." : "DLCs saved: " + zip.getName() + " (" + dlcs + ").");
+            done(zip == null ? UiText.s(R.string.steam_dlcs_list, dlcs)
+                    : UiText.s(R.string.steam_dlcs_saved, zip.getName(), dlcs));
         } else {
             finalizeInstance();
-            done("Instance '" + instanceName + "' downloaded — ready to launch.");
+            done(UiText.s(R.string.steam_instance_downloaded, instanceName));
         }
         running = false;
         try { steamUser.logOff(); } catch (Throwable ignored) {}
@@ -748,8 +748,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         currentDepot = depot;
         byte[] depotKey = getDepotKey(apps, depot, APP_ID);
         if (depotKey == null) {
-            done(game ? "No depot key — is Oxygen Not Included owned on this account?"
-                    : "No key for the DLC depot " + depot + " — is the DLC owned on this account?");
+            done(game ? UiText.s(R.string.steam_no_depot_key_game)
+                    : UiText.s(R.string.steam_no_depot_key_dlc, depot));
             running = false; return false;
         }
 
@@ -772,16 +772,16 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 Log.w(TAG, "manifest of " + depot + " via " + srv.getHost() + " failed: " + describe(e));
             }
         }
-        if (manifest == null) { done("Manifest download failed: " + describe(lastErr)); running = false; return false; }
+        if (manifest == null) { done(UiText.s(R.string.steam_manifest_failed_cap, describe(lastErr))); running = false; return false; }
 
         List<FileData> files = manifest.getFiles();
         long totalBytes = 0;
         for (FileData f : files)
             if (!f.getFlags().contains(EDepotFileFlag.Directory)) totalBytes += f.getTotalSize();
-        progress("Manifest OK: " + files.size() + " files, " + (totalBytes / (1024 * 1024)) + " MB.");
+        progress(UiText.s(R.string.steam_manifest_ok_files, files.size(), totalBytes / (1024 * 1024)));
         if (manifestOnly) {
             downloadCompleted = true;
-            done("Manifest fetched OK (no content downloaded).");
+            done(UiText.s(R.string.steam_manifest_fetched_only));
             running = false;
             try { steamUser.logOff(); } catch (Throwable ignored) {}
             return false;
@@ -820,8 +820,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             pending.add(f);
         }
         if (!doneSet.isEmpty())
-            progress("Resuming — " + (files.size() - pending.size()) + " files already downloaded.");
-        progress("Downloading " + pending.size() + " files with " + MAX_WORKERS + " workers…");
+            progress(UiText.s(R.string.steam_resuming_files, files.size() - pending.size()));
+        progress(UiText.s(R.string.steam_downloading_files, pending.size(), MAX_WORKERS));
 
         final long fTotal = totalBytes;
         final byte[] fKey = depotKey;
@@ -889,7 +889,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         }
         for (OpenFile o : open) o.close();   // what a failure or a cancel left half written
         if (firstError.get() != null) throw new Exception(describe(firstError.get()), firstError.get());
-        if (!running) { done("Download cancelled."); return false; }
+        if (!running) { done(UiText.s(R.string.steam_download_cancelled)); return false; }
         return true;
     }
 
@@ -903,7 +903,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private String downloadDlcs(SteamApps apps, SteamContent content, Client cdn, List<Server> servers,
                                 File outDir) throws Exception {
         KeyValue app = appInfo();
-        if (app == null) { progress("DLCs: the game's Steam data could not be read; skipped."); return "not checked"; }
+        if (app == null) { progress(UiText.s(R.string.steam_dlcs_unreadable)); return "not checked"; }
         if (buildId == 0) buildId = app.get("depots").get("branches").get("public").get("buildid").asLong(0L);
         java.util.Set<Integer> dlcs = new java.util.TreeSet<>();
         String list = app.get("extended").get("listofdlc").asString();
@@ -911,14 +911,14 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             try { if (!id.trim().isEmpty()) dlcs.add(Integer.parseInt(id.trim())); } catch (NumberFormatException ignored) { }
         }
         java.util.Set<Integer> owned = ownedApps();
-        if (owned == null) { progress("DLCs: the account's purchases could not be read; skipped."); return "not checked"; }
+        if (owned == null) { progress(UiText.s(R.string.steam_dlcs_purchases_unreadable)); return "not checked"; }
         dlcs.retainAll(owned);
         if (dlcs.isEmpty()) {
-            progress("DLCs on this account: none.");
+            progress(UiText.s(R.string.steam_dlcs_none));
             com.oxydroid.game.GameInstance.writeDlcList(outDir, dlcs);
             return "none on this account";
         }
-        progress("DLCs on this account: " + dlcs + ".");
+        progress(UiText.s(R.string.steam_dlcs_on_account, dlcs));
 
         java.util.Set<Integer> ready = new java.util.TreeSet<>(dlcs);
         KeyValue depots = app.get("depots");
@@ -932,13 +932,15 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             String gidText = d.get("manifests").get("public").get("gid").asString();
             if (gidText == null || gidText.isEmpty()) continue;
             String name = d.get("name").asString();
-            progress("DLC " + dlc + ": depot " + depot + (name == null || name.isEmpty() ? "" : " (" + name + ")") + "…");
+            progress(name == null || name.isEmpty()
+                    ? UiText.s(R.string.steam_dlc_depot, dlc, depot)
+                    : UiText.s(R.string.steam_dlc_depot_named, dlc, depot, name));
             boolean ok;
             try {
                 ok = downloadDepot(apps, content, cdn, servers, depot, Long.parseUnsignedLong(gidText), outDir, false);
             } catch (Exception e) {
                 if (!running) throw e;
-                progress("DLC " + dlc + ": depot " + depot + " failed — " + describe(e));
+                progress(UiText.s(R.string.steam_dlc_depot_failed, dlc, depot, describe(e)));
                 ok = false;
             }
             if (!running) return "cancelled";
@@ -983,16 +985,16 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         AppStorage storage = AppStorage.requireSingleton();
         File zip = new File(storage.getDownloadsDir(), name.toString());
         try {
-            progress("Packing the DLC copy: " + zip.getAbsolutePath());
+            progress(UiText.s(R.string.steam_packing_dlc_copy, zip.getAbsolutePath()));
             ZipUtil.zipDir(workDir, zip);
             storage.publishToMediaIndex(zip, "application/zip");
             lastDlcZip = zip;
-            progress("DLC copy saved: " + zip.getName() + " (" + (zip.length() / (1024 * 1024)) + " MB).");
+            progress(UiText.s(R.string.steam_dlc_copy_saved, zip.getName(), zip.length() / (1024 * 1024)));
             deleteRecursive(workDir);
             return zip;
         } catch (Throwable t) {
             Log.e(TAG, "DLC zip failed", t);
-            progress("DLC copy not saved: " + describe(t) + " (grant All-files access?)");
+            progress(UiText.s(R.string.steam_dlc_copy_not_saved, describe(t)));
             return null;
         }
     }
@@ -1051,12 +1053,11 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      */
     private void fetchMacSimDll(SteamApps apps, SteamContent content, Client cdn, List<Server> servers,
                                 File outDir) throws Exception {
-        progress("Simulation library: macOS depot " + MAC_DEPOT + "…");
+        progress(UiText.s(R.string.steam_sim_lib_macos, MAC_DEPOT));
         long gid = resolveManifestGid(MAC_DEPOT);
         if (gid == 0L) throw new java.io.IOException("no public manifest for the macOS depot " + MAC_DEPOT);
         if (manifestId > 0)
-            progress("Note: the Linux build was chosen by hand; the simulation library is the newest "
-                    + "public one and may not match it.");
+            progress(UiText.s(R.string.steam_sim_lib_note));
         byte[] key = getDepotKey(apps, MAC_DEPOT, APP_ID);
         if (key == null) throw new java.io.IOException("no key for the macOS depot " + MAC_DEPOT);
         long requestCode = awaitDeferred(
@@ -1084,7 +1085,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         if (wanted == null) throw new java.io.IOException(MAC_SIMDLL + " is not in the macOS depot");
 
         File target = com.oxydroid.game.NativeEngine.macSimDll(outDir);
-        if (sameFile(target, wanted)) { progress("Simulation library already up to date."); return; }
+        if (sameFile(target, wanted)) { progress(UiText.s(R.string.steam_sim_lib_up_to_date)); return; }
         File parent = target.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs())
             throw new java.io.IOException("cannot create " + parent);
@@ -1120,7 +1121,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         //noinspection ResultOfMethodCallIgnored
         target.delete();
         if (!tmp.renameTo(target)) throw new java.io.IOException("cannot place " + target);
-        progress("Simulation library downloaded (" + (target.length() / 1024) + " KB).");
+        progress(UiText.s(R.string.steam_sim_lib_downloaded, target.length() / 1024));
     }
 
     /** The public branch's manifest for a depot of the app, from PICS; also records the build id. */
@@ -1254,8 +1255,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                 long now = System.currentTimeMillis();
                 long prev = lastEmit.get();
                 if (now - prev > 1500 && lastEmit.compareAndSet(prev, now))
-                    progress("Steam CDN busy — retrying… (" + (doneBytes.get() / (1024 * 1024))
-                            + " / " + (totalBytes / (1024 * 1024)) + " MB)");
+                    progress(UiText.s(R.string.steam_cdn_busy_retry,
+                            doneBytes.get() / (1024 * 1024), totalBytes / (1024 * 1024)));
                 long backoff = Math.min(10000L, 500L * (1L << Math.min(t, 4)));
                 try { Thread.sleep(backoff); } catch (InterruptedException ignored) { return; }
             }
@@ -1280,7 +1281,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         long prev = lastEmit.get();
         if (pct != lastPct.get() && now - prev > 500 && lastEmit.compareAndSet(prev, now)) {
             lastPct.set(pct);
-            progress(pct + "%  (" + (total / (1024 * 1024)) + " / " + (totalBytes / (1024 * 1024)) + " MB)");
+            progress(UiText.s(R.string.steam_pct_mb, pct, total / (1024 * 1024), totalBytes / (1024 * 1024)));
             if (listener != null) listener.onPercent(pct);
         }
     }
@@ -1361,7 +1362,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             // entirely 2026-08-28 — root-fixed in box64 (see InstallerService for the history).
             LauncherPreferences.requireSingleton().setLastInstanceName(instanceName);
             GameInstanceManager.requireSingleton().reload();
-            progress("Instance '" + instanceName + "' is now installed (" + APP_ID + ").");
+            progress(UiText.s(R.string.steam_instance_installed, instanceName, APP_ID));
             backupInstanceZip(new File(installDir));
         } catch (Throwable t) {
             Log.e(TAG, "finalizeInstance failed", t);
@@ -1383,17 +1384,14 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             // Several GB of game go into one archive here. It is the slowest part of the whole
             // install and it happens AFTER the progress bar has reached 100%, which is exactly where
             // people think the app has hung and close it. Say what is happening, and how long.
-            progress("Download finished. Packing a backup copy (a few GB — this takes a few minutes; "
-                    + "keep the app open): " + zip.getAbsolutePath());
+            progress(UiText.s(R.string.steam_download_finished_packing, zip.getAbsolutePath()));
             ZipUtil.zipDir(instanceDir, zip);
             // Otherwise the file picker does not list it when the player adds an instance from it.
             storage.publishToMediaIndex(zip, "application/zip");
-            progress("Backup saved: " + zip.getName() + " ("
-                    + (zip.length() / (1024 * 1024)) + " MB). You can delete it from the Downloads "
-                    + "folder if you need the space.");
+            progress(UiText.s(R.string.steam_backup_saved, zip.getName(), zip.length() / (1024 * 1024)));
         } catch (Throwable t) {
             Log.e(TAG, "backupInstanceZip failed (non-fatal)", t);
-            progress("Backup copy skipped: " + describe(t));
+            progress(UiText.s(R.string.steam_backup_skipped, describe(t)));
         }
     }
 

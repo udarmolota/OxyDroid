@@ -232,21 +232,21 @@ public class SettingsFragment extends Fragment {
             box.setPadding(pad, pad, pad, 0);
             // Instance name → the game downloads into instances/<name> and becomes launchable.
             final android.widget.EditText etInstance = new android.widget.EditText(act);
-            etInstance.setHint("Instance name (e.g. RimWorld 1.5)");
+            etInstance.setHint(act.getString(R.string.code_instance_name_hint_steam));
             etInstance.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                     | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             final android.widget.EditText etUser = new android.widget.EditText(act);
-            etUser.setHint("Steam username");
+            etUser.setHint(act.getString(R.string.download_user_hint));
             etUser.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                     | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             final android.widget.EditText etPass = new android.widget.EditText(act);
-            etPass.setHint("Steam password");
+            etPass.setHint(act.getString(R.string.download_pass_hint));
             etPass.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                     | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
             // Manifest = game version. OxyDroid currently supports RimWorld 1.5 only (Steam "public"
             // is already 1.6). Blank → recommended 1.5 build; a number → pin a specific build.
             final android.widget.EditText etManifest = new android.widget.EditText(act);
-            etManifest.setHint("Manifest ID — blank = recommended 1.5");
+            etManifest.setHint(act.getString(R.string.download_manifest_hint));
             etManifest.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
             box.addView(etInstance);
             box.addView(etUser);
@@ -254,19 +254,17 @@ public class SettingsFragment extends Fragment {
             box.addView(etManifest);
 
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(act)
-                    .setTitle("Steam download spike")
-                    .setMessage((manifestOnly ? "MANIFEST-ONLY test. " : "")
-                            + "OxyDroid currently works with RimWorld 1.5 (Steam 'latest' is already 1.6). "
-                            + "Logs in (approve in Steam Mobile / enter code), then downloads the RimWorld 1.5 "
-                            + "Linux build into the named instance.")
+                    .setTitle(act.getString(R.string.code_steam_dl_spike_title))
+                    .setMessage((manifestOnly ? act.getString(R.string.code_steam_dl_spike_manifest) : "")
+                            + act.getString(R.string.code_steam_dl_spike_msg))
                     .setView(box)
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Start", (d, w) -> {
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.code_start, (d, w) -> {
                         String u = etUser.getText().toString().trim();
                         String p = etPass.getText().toString();
                         String name = etInstance.getText().toString().trim();
                         if (name.isEmpty()) {
-                            android.widget.Toast.makeText(appCtx, "Enter an instance name", android.widget.Toast.LENGTH_SHORT).show();
+                            android.widget.Toast.makeText(appCtx, appCtx.getString(R.string.code_enter_instance_name), android.widget.Toast.LENGTH_SHORT).show();
                             return;
                         }
                         long manifestId = 0L;   // 0 = latest
@@ -277,7 +275,7 @@ public class SettingsFragment extends Fragment {
                         final long manifestIdF = manifestId;
                         mainH.post(() -> {
                             tvSteamDlStatus.setVisibility(View.VISIBLE);
-                            tvSteamDlStatus.setText("Steam: connecting…");
+                            tvSteamDlStatus.setText(appCtx.getString(R.string.code_steam_connecting));
                         });
                         // Advanced/debug downloader: newest public build unless a manifest id pins
                         // a specific one.
@@ -287,14 +285,16 @@ public class SettingsFragment extends Fragment {
                                 final java.util.concurrent.CompletableFuture<String> fut = new java.util.concurrent.CompletableFuture<>();
                                 mainH.post(() -> {
                                     final android.widget.EditText etCode = new android.widget.EditText(act);
-                                    etCode.setHint(email != null ? ("Code emailed to " + email) : "Steam Guard code");
+                                    etCode.setHint(email != null ? act.getString(R.string.cloud_saves_code_email, email)
+                                            : act.getString(R.string.cloud_saves_code));
                                     etCode.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                                             | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
                                     new com.google.android.material.dialog.MaterialAlertDialogBuilder(act)
-                                            .setTitle(prevWrong ? "Code incorrect — try again" : "Enter Steam Guard code")
+                                            .setTitle(prevWrong ? act.getString(R.string.cloud_saves_code_wrong)
+                                                    : act.getString(R.string.cloud_saves_code_title))
                                             .setView(etCode)
                                             .setCancelable(false)
-                                            .setPositiveButton("OK", (dd, ww) -> fut.complete(etCode.getText().toString().trim()))
+                                            .setPositiveButton(android.R.string.ok, (dd, ww) -> fut.complete(etCode.getText().toString().trim()))
                                             .show();
                                 });
                                 return fut;
@@ -303,7 +303,7 @@ public class SettingsFragment extends Fragment {
                                 mainH.post(() -> tvSteamDlStatus.setText(message));
                             }
                             @Override public void onDone(String message) {
-                                mainH.post(() -> tvSteamDlStatus.setText("Done: " + message));
+                                mainH.post(() -> tvSteamDlStatus.setText(getString(R.string.done_prefix, message)));
                             }
                         }), "SteamDownloadSpike").start();
                     })

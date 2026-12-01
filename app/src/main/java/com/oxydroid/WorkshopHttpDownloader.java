@@ -55,19 +55,19 @@ public class WorkshopHttpDownloader implements Runnable, Cancellable {
         SteamDownloadSpike.lastModZips.clear();
         int ok = 0, failed = 0;
         if (!dir.isDirectory() && !dir.mkdirs()) {
-            if (listener != null) listener.onDone("Cannot create " + dir + " (grant All-files access?)");
+            if (listener != null) listener.onDone(UiText.s(R.string.wh_cannot_create_dir, String.valueOf(dir)));
             return;
         }
         for (int i = 0; i < ids.size() && running; i++) {
             long id = ids.get(i);
             try {
                 SteamAnonModDownloader.PubInfo info = SteamAnonModDownloader.resolvePublishedFile(id);
-                if (!info.ok) { progress("✗ " + id + ": not found on Steam."); failed++; continue; }
+                if (!info.ok) { progress(UiText.s(R.string.wh_not_found, id)); failed++; continue; }
                 if (info.consumerAppId != SteamDownloadSpike.APP_ID) {
-                    progress("✗ " + id + ": '" + info.title + "' is not an Oxygen Not Included mod."); failed++; continue;
+                    progress(UiText.s(R.string.wh_not_oni_mod, id, info.title)); failed++; continue;
                 }
                 if (info.fileUrl == null || info.fileUrl.isEmpty()) {
-                    progress("✗ " + id + ": '" + info.title + "' has no download link."); failed++; continue;
+                    progress(UiText.s(R.string.wh_no_link, id, info.title)); failed++; continue;
                 }
                 File zip = new File(dir, SteamAnonModDownloader.sanitizeFileName(info.title) + "_" + id + ".zip");
                 progress("'" + info.title + "' (" + Math.max(1, info.fileSize / 1024) + " KB)…");
@@ -77,11 +77,11 @@ public class WorkshopHttpDownloader implements Runnable, Cancellable {
                 }
                 storage.publishToMediaIndex(zip, "application/zip");
                 SteamDownloadSpike.lastModZips.add(zip);
-                progress("✓ " + zip.getName());
+                progress(UiText.s(R.string.wh_ok, zip.getName()));
                 ok++;
             } catch (Throwable t) {
                 Log.e(TAG, "mod " + id, t);
-                progress("✗ " + id + ": " + t.getMessage());
+                progress(UiText.s(R.string.wh_failed_detail, id, String.valueOf(t.getMessage())));
                 failed++;
             }
         }
@@ -99,7 +99,7 @@ public class WorkshopHttpDownloader implements Runnable, Cancellable {
         c.setInstanceFollowRedirects(true);
         try {
             int code = c.getResponseCode();
-            if (code / 100 != 2) { progress("✗ HTTP " + code + " for " + dest.getName()); return false; }
+            if (code / 100 != 2) { progress(UiText.s(R.string.wh_http_error, code, dest.getName())); return false; }
             long total = c.getContentLengthLong();
             long done = 0;
             int lastPct = -1;
@@ -121,7 +121,7 @@ public class WorkshopHttpDownloader implements Runnable, Cancellable {
         }
         //noinspection ResultOfMethodCallIgnored
         dest.delete();
-        if (!part.renameTo(dest)) { progress("✗ cannot save " + dest.getName()); return false; }
+        if (!part.renameTo(dest)) { progress(UiText.s(R.string.wh_cannot_save, dest.getName())); return false; }
         return true;
     }
 }
