@@ -343,6 +343,9 @@ public final class NativeEngine {
      * OXYDROID_VULKAN_DRIVER in the environment field comes after this one and wins.
      */
     private static void addVulkanDriver(Context context, com.oxydroid.InstanceSettings is, List<String> env) {
+        // The picker is shown in debug builds only (SettingsFragment): a release player could not see or
+        // change a driver picked in an earlier build, so the release ignores the stored one.
+        if (!com.oxydroid.BuildConfig.DEBUG) return;
         String so = is.getVulkanDriverSo();
         if (so == null || so.isEmpty()) return;
         String value = com.oxydroid.C.deps.CUSTOM_DRIVER_FILENAME.equals(so) ? "custom" : so;

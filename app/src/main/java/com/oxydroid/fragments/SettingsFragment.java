@@ -537,7 +537,11 @@ public class SettingsFragment extends Fragment {
         view.findViewById(R.id.tv_texq_header).setOnClickListener(v ->
                 setTexqOpen(view, view.findViewById(R.id.body_texq).getVisibility() != View.VISIBLE));
 
-        // Video card (renderer, Vulkan driver): closed until its header is tapped.
+        // Video card (renderer, Vulkan driver): closed until its header is tapped. Debug builds only: no
+        // driver beat the phone's own so far (Qualcomm 1.6x the best Turnip on an S25, PanVK showed no
+        // picture on a Mali-G615), and the release ignores a stored choice (NativeEngine.addVulkanDriver).
+        // Testers still have OXYDROID_VULKAN_DRIVER in the environment field.
+        view.findViewById(R.id.card_video).setVisibility(com.oxydroid.BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
         setVideoOpen(view, false);
         view.findViewById(R.id.tv_video_header).setOnClickListener(v ->
                 setVideoOpen(view, view.findViewById(R.id.body_video).getVisibility() != View.VISIBLE));
