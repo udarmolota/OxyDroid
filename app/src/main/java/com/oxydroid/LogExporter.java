@@ -405,22 +405,129 @@ public final class LogExporter {
         return done;
     }
 
-    /** report.txt: the ReportInfo header. A failing probe is written into the entry, never thrown. */
+    /**
+     * report.txt, in reading order (the model is Zomdroid's report): the Diagnosis block (known
+     * failure signatures, ReportDiagnosis), the ReportInfo header, the game process's last three
+     * exits, the last run's performance (PerfSummary) and what was imported into the instance
+     * (GameInventory). Each part is built on its own: a failing one is written into the entry as
+     * its error, never thrown, and never costs the others.
+     */
     private static void addReport(android.content.Context ctx, ZipOutputStream zos, GameInstance gi,
                                   Result r) throws java.io.IOException {
         final String name = "report.txt";
-        String text;
+        List<android.app.ApplicationExitInfo> gameExits = gameExits(ctx);
+        StringBuilder text = new StringBuilder(8192);
         try {
-            text = ReportInfo.header(ctx, gi);
+            text.append(diagnosis(ctx, gi, gameExits));
         } catch (Throwable t) {
-            text = "report header failed: " + android.util.Log.getStackTraceString(t);
+            text.append("Diagnosis failed: ").append(t).append('\n');
         }
-        byte[] out = text.getBytes(StandardCharsets.UTF_8);
+        text.append('\n');
+        try {
+            text.append(ReportInfo.header(ctx, gi));
+        } catch (Throwable t) {
+            text.append("report header failed: ").append(android.util.Log.getStackTraceString(t));
+        }
+        text.append('\n');
+        try {
+            text.append(lastExits(gameExits));
+        } catch (Throwable t) {
+            text.append("Last exits failed: ").append(t).append('\n');
+        }
+        if (gi != null) {
+            File gamePath = new File(gi.getGamePath());
+            text.append('\n');
+            try {
+                text.append(com.oxydroid.game.PerfSummary.format(
+                        new File(gamePath, com.oxydroid.game.NativeLog.FILE)));
+            } catch (Throwable t) {
+                text.append("Performance summary failed: ").append(t).append('\n');
+            }
+            text.append('\n');
+            text.append(com.oxydroid.game.GameInventory.describe(gamePath,
+                    new File(gamePath, gi.getDataDirectoryName())));
+        }
+        byte[] out = text.toString().getBytes(StandardCharsets.UTF_8);
         zos.putNextEntry(new ZipEntry(name));
         zos.write(out);
         zos.closeEntry();
         r.bytes += out.length;
         r.items.add(name);
+    }
+
+    /** The game runs in its own process, "<package>:unity"; the launcher's exits are noise here. */
+    private static boolean isGameProcess(android.app.ApplicationExitInfo e) {
+        String p = e.getProcessName();
+        return p != null && p.endsWith(":unity");
+    }
+
+    /** The game process's recorded exits, newest first; empty when the system has none or refuses. */
+    private static List<android.app.ApplicationExitInfo> gameExits(android.content.Context ctx) {
+        List<android.app.ApplicationExitInfo> out = new ArrayList<>();
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager)
+                    ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+            for (android.app.ApplicationExitInfo e : am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 16))
+                if (isGameProcess(e)) out.add(e);
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
+    private static String exitTime(android.app.ApplicationExitInfo e) {
+        return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                .format(new java.util.Date(e.getTimestamp()));
+    }
+
+    private static boolean onScreen(android.app.ApplicationExitInfo e) {
+        return e.getImportance() <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE;
+    }
+
+    /** "Last exits": the game's three newest, one line each (the full history is exit_info.txt). */
+    private static String lastExits(List<android.app.ApplicationExitInfo> exits) {
+        StringBuilder sb = new StringBuilder("Last exits of the game (newest first; all in exit_info.txt):\n");
+        if (exits.isEmpty()) sb.append("           (none recorded)\n");
+        for (int i = 0; i < Math.min(3, exits.size()); i++) {
+            android.app.ApplicationExitInfo e = exits.get(i);
+            sb.append("           ").append(exitTime(e))
+              .append("  ").append(exitReasonName(e.getReason()))
+              .append(" status=").append(e.getStatus()).append(signalName(e))
+              .append("  pss=").append(e.getPss() / 1024).append("MB rss=").append(e.getRss() / 1024).append("MB  ")
+              .append(exitKind(e)).append('\n');
+            String d = e.getDescription();
+            if (d != null && !d.isEmpty()) sb.append("             desc: ").append(d).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** The Diagnosis block: ReportDiagnosis over the instance's state, the last exit and the logs' tails. */
+    private static String diagnosis(android.content.Context ctx, @androidx.annotation.Nullable GameInstance gi,
+                                    List<android.app.ApplicationExitInfo> exits) {
+        ReportDiagnosis.State state = new ReportDiagnosis.State();
+        state.adoptableStorage = ReportInfo.isAdoptable(ctx);
+        // A debug build is signed with the debug key by design: only a release build can be a repack.
+        if (!BuildConfig.DEBUG)
+            for (SignatureCheck.Signer s : SignatureCheck.signers(ctx))
+                if (!s.isRelease()) state.foreignSigner = s.subject;
+        List<File> logs = new ArrayList<>();
+        File home = new File(AppStorage.requireSingleton().getHomePath());
+        logs.add(new File(home, LauncherLog.FILE));
+        if (gi != null) {
+            File gamePath = new File(gi.getGamePath());
+            File dataDir = new File(gamePath, gi.getDataDirectoryName());
+            state.simulation = com.oxydroid.game.GameInventory.simulation(gamePath, dataDir);
+            state.windowsFiles = com.oxydroid.game.GameInventory.hasWindowsFiles(gamePath, dataDir);
+            logs.add(new File(gamePath, com.oxydroid.game.NativeLog.FILE));
+            logs.add(new File(gamePath, com.oxydroid.game.NativeLog.PREV));
+            logs.add(new File(gi.getUserDataDir(), "Player.log"));
+            logs.add(new File(gi.getUserDataDir(), "Player-prev.log"));
+        }
+        ReportDiagnosis.LastExit last = null;
+        if (!exits.isEmpty()) {
+            android.app.ApplicationExitInfo e = exits.get(0);
+            last = new ReportDiagnosis.LastExit(exitTime(e), exitReasonName(e.getReason()), e.getStatus(),
+                    onScreen(e), e.getPss(), e.getDescription());
+        }
+        return ReportDiagnosis.format(ReportDiagnosis.diagnose(state, last, logs));
     }
 
     /** A logcat snapshot this few lines long means the command was refused or the ROM hides the buffers. */

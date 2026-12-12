@@ -179,6 +179,12 @@ public final class ReportInfo {
             line(sb, "missing files", missing);
             line(sb, "download", gi.isDownloadUnfinished() ? "UNFINISHED (download marker present)" : "(none)");
             line(sb, "game version", gameVersion(gi));
+            // Which SimDLL a launch would run: the first question on every "does not start" report.
+            try {
+                File game = new File(gi.getGamePath());
+                line(sb, "simulation", com.oxydroid.game.GameInventory.simulation(
+                        game, new File(game, gi.getDataDirectoryName())));
+            } catch (Throwable t) { line(sb, "simulation", "check failed: " + t); }
         }
 
         // --- Log ages: a stale file (from a run days ago) is obvious at a glance ---
