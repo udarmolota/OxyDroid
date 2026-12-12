@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * What was actually imported into an instance, for report.txt: the top of the game folder, the
@@ -21,7 +23,49 @@ public final class GameInventory {
     /** Files looked at in the whole-folder search; the game has a few thousand, mods can add more. */
     private static final int MAX_VISITED = 50000;
 
+    /**
+     * The oldest game version the native engine runs: U58-719533 (March 2026) moved Oxygen Not
+     * Included to Unity 6. The engine is Unity 6000.3's player, and Unity refuses data from an older
+     * major version ("Invalid serialized file version"), so older builds stop before the first frame.
+     */
+    public static final String MIN_GAME_VERSION = "U58";
+    /** Unity's major version of the first game version above (6000 = Unity 6). */
+    private static final int MIN_UNITY_MAJOR = 6000;
+    private static final Pattern UNITY_VERSION = Pattern.compile("(\\d{4})\\.\\d+\\.\\d+[abfpx]\\d+");
+
     private GameInventory() {}
+
+    /**
+     * The Unity version the game's data was built with ("6000.3.17f1"), from the header of its
+     * globalgamemanagers; null when the file is missing or not readable as one.
+     */
+    public static String unityVersion(File dataDir) {
+        byte[] head = new byte[256];
+        int n;
+        try (java.io.InputStream in = new java.io.FileInputStream(new File(dataDir, "globalgamemanagers"))) {
+            n = Math.max(0, in.read(head));
+        } catch (java.io.IOException e) {
+            return null;
+        }
+        Matcher m = UNITY_VERSION.matcher(new String(head, 0, n, java.nio.charset.StandardCharsets.ISO_8859_1));
+        return m.find() ? m.group() : null;
+    }
+
+    /** Whether {@link #unityVersion} is from a game version older than {@link #MIN_GAME_VERSION}. */
+    public static boolean isTooOld(String unityVersion) {
+        if (unityVersion == null) return false;
+        Matcher m = UNITY_VERSION.matcher(unityVersion);
+        return m.find() && Integer.parseInt(m.group(1)) < MIN_UNITY_MAJOR;
+    }
+
+    /** "U58 or newer (Unity 6000.3.17f1)" or "older than U58 (Unity 2020.3.30f1): ..." for report.txt. */
+    public static String gameData(File dataDir) {
+        String unity = unityVersion(dataDir);
+        if (unity == null) return "unknown (globalgamemanagers missing or unreadable)";
+        return isTooOld(unity)
+                ? "older than " + MIN_GAME_VERSION + " (Unity " + unity + "): TOO OLD, OxyDroid needs " + MIN_GAME_VERSION + " or newer"
+                : MIN_GAME_VERSION + " or newer (Unity " + unity + ")";
+    }
 
     /**
      * Which simulation library a launch would run: "native (macOS SimDLL ...)", "emulated (Linux
@@ -49,6 +93,7 @@ public final class GameInventory {
         StringBuilder sb = new StringBuilder("Game files (").append(gameDir.getName()).append("):\n");
         String pad = "           ";
         try {
+            sb.append(pad).append("game data: ").append(gameData(dataDir)).append('\n');
             sb.append(pad).append("simulation: ").append(simulation(gameDir, dataDir)).append('\n');
             sb.append(pad).append("top of the game folder:\n");
             listDir(sb, gameDir, pad + "  ", MAX_ROOT);
@@ -67,8 +112,11 @@ public final class GameInventory {
             File managed = new File(dataDir, "Managed/Assembly-CSharp.dll");
             sb.append(pad).append("Managed/Assembly-CSharp.dll: ")
               .append(managed.isFile() ? size(managed.length()) : "(absent)").append('\n');
-            File mono = new File(gameDir, "MonoBleedingEdge");
-            sb.append(pad).append("MonoBleedingEdge: ").append(mono.isDirectory() ? "present" : "(absent)").append('\n');
+            // The Linux build keeps it in the data folder; Windows builds at the top.
+            String mono = new File(dataDir, "MonoBleedingEdge").isDirectory() ? dataDir.getName() + "/MonoBleedingEdge"
+                    : new File(gameDir, "MonoBleedingEdge").isDirectory() ? "MonoBleedingEdge (at the top: a Windows layout)"
+                    : "(absent)";
+            sb.append(pad).append("MonoBleedingEdge: ").append(mono).append('\n');
 
             // Anywhere in the instance: a SimDLL in an unexpected place (another layout, a nested
             // copy) is exactly what the fixed paths above miss.

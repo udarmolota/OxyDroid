@@ -516,6 +516,8 @@ public final class LogExporter {
             File dataDir = new File(gamePath, gi.getDataDirectoryName());
             state.simulation = com.oxydroid.game.GameInventory.simulation(gamePath, dataDir);
             state.windowsFiles = com.oxydroid.game.GameInventory.hasWindowsFiles(gamePath, dataDir);
+            String unity = com.oxydroid.game.GameInventory.unityVersion(dataDir);
+            if (com.oxydroid.game.GameInventory.isTooOld(unity)) state.oldGameUnity = unity;
             logs.add(new File(gamePath, com.oxydroid.game.NativeLog.FILE));
             logs.add(new File(gamePath, com.oxydroid.game.NativeLog.PREV));
             logs.add(new File(gi.getUserDataDir(), "Player.log"));

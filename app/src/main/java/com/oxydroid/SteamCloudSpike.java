@@ -3,11 +3,6 @@ package com.oxydroid;
 import android.util.Log;
 
 import in.dragonbra.javasteam.enums.EResult;
-import in.dragonbra.javasteam.steam.authentication.AuthPollResult;
-import in.dragonbra.javasteam.steam.authentication.AuthSessionDetails;
-import in.dragonbra.javasteam.steam.authentication.CredentialsAuthSession;
-import in.dragonbra.javasteam.steam.authentication.IAuthenticator;
-import in.dragonbra.javasteam.steam.authentication.SteamAuthentication;
 import in.dragonbra.javasteam.steam.handlers.steamcloud.AppFileChangeList;
 import in.dragonbra.javasteam.steam.handlers.steamcloud.AppFileInfo;
 import in.dragonbra.javasteam.steam.handlers.steamcloud.FileDownloadInfo;
@@ -108,7 +103,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         }
     }
 
-    private final String username, password;
+    private final SteamLogin login;
     private final int appId;                              // which game's cloud to enumerate
     private final String instanceName;                    // null/empty = cache-only test; else pull into
                                                           // instances/<name>/…/Saves/
@@ -125,10 +120,6 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     private CallbackManager manager;
     private SteamUser steamUser;
 
-    // In-memory session (never persisted) — lets a transient reconnect skip the re-approval.
-    private volatile String accountName;
-    private volatile String refreshToken;
-
     private volatile boolean running;
     private volatile boolean cancelled;
     private volatile boolean doneEmitted;
@@ -136,11 +127,10 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     private volatile boolean enumerationCompleted;
     private int authAttempts;
 
-    private SteamCloudSpike(String username, String password, int appId, String instanceName,
+    private SteamCloudSpike(SteamLogin login, int appId, String instanceName,
                             boolean listOnly, boolean upload, java.util.Set<String> selected,
                             SteamDownloadSpike.Listener listener) {
-        this.username = username;
-        this.password = password;
+        this.login = login;
         this.appId = appId;
         this.instanceName = (instanceName == null || instanceName.trim().isEmpty())
                 ? null : instanceName.trim();
@@ -152,7 +142,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
     /** Sign in and report what is in the cloud — downloads nothing. */
     public static SteamCloudSpike forList(String user, String pass, int appId, CloudListener l) {
-        return new SteamCloudSpike(user, pass, appId, null, true, false, null, l);
+        return new SteamCloudSpike(SteamLogin.credentials(null, user, pass, false), appId, null, true, false, null, l);
     }
 
     /**
@@ -162,7 +152,7 @@ public class SteamCloudSpike implements Runnable, Cancellable {
      */
     public static SteamCloudSpike forPull(String user, String pass, int appId, File tempDir,
                                           File savesDir, SteamDownloadSpike.Listener l) {
-        SteamCloudSpike s = new SteamCloudSpike(user, pass, appId, null, false, false, null, l);
+        SteamCloudSpike s = new SteamCloudSpike(SteamLogin.credentials(null, user, pass, false), appId, null, false, false, null, l);
         s.pullDir = tempDir;
         s.compareDir = savesDir;
         return s;
@@ -176,9 +166,9 @@ public class SteamCloudSpike implements Runnable, Cancellable {
      * A file already on the phone with the same content is skipped; one that differs is kept next to
      * the new copy as {@code <name>.before-cloud}.
      */
-    public static SteamCloudSpike forPullColonies(String user, String pass, int appId, File saveFilesDir,
+    public static SteamCloudSpike forPullColonies(SteamLogin login, int appId, File saveFilesDir,
                                                   SteamDownloadSpike.Listener l) {
-        SteamCloudSpike s = new SteamCloudSpike(user, pass, appId, null, false, false, null, l);
+        SteamCloudSpike s = new SteamCloudSpike(login, appId, null, false, false, null, l);
         s.coloniesDir = saveFilesDir;
         return s;
     }
@@ -188,16 +178,16 @@ public class SteamCloudSpike implements Runnable, Cancellable {
      * Oxygen Not Included: send the chosen colony folders (from the instance's save_files/ or
      * cloud_save_files/&lt;id&gt;/) to the account's Steam Cloud, where the PC game finds them.
      */
-    public static SteamCloudSpike forPushColonies(String user, String pass, int appId,
+    public static SteamCloudSpike forPushColonies(SteamLogin login, int appId,
                                                   java.util.List<File> colonies, CloudListener l) {
-        SteamCloudSpike s = new SteamCloudSpike(user, pass, appId, null, false, false, null, l);
+        SteamCloudSpike s = new SteamCloudSpike(login, appId, null, false, false, null, l);
         s.pushColonies = colonies;
         return s;
     }
 
     public static SteamCloudSpike forPush(String user, String pass, int appId, String instanceName,
                                           SteamDownloadSpike.Listener l) {
-        return new SteamCloudSpike(user, pass, appId, instanceName, false, true, null, l);
+        return new SteamCloudSpike(SteamLogin.credentials(null, user, pass, false), appId, instanceName, false, true, null, l);
     }
 
     private void progress(String m) {
@@ -251,30 +241,20 @@ public class SteamCloudSpike implements Runnable, Cancellable {
     }
 
     private void onConnected(ConnectedCallback cb) {
+        if (!login.isCurrent()) {
+            done(login.signInAgain());
+            running = false;
+            return;
+        }
         try {
-            if (refreshToken != null) {
-                progress("Reconnected. Logging on with cached session...");
-                logOnWithToken();
-                return;
+            if (!login.hasToken()) {
+                authAttempts++;
+                progress("Connected. Authenticating with Steam...");
+            } else {
+                progress("Logging in with the Steam session...");
             }
-            progress("Connected. Authenticating '" + username + "'...");
-            authAttempts++;
-            AuthSessionDetails details = new AuthSessionDetails();
-            details.username = username;
-            details.password = password;
-            details.persistentSession = false;
-            details.deviceFriendlyName = "OxyDroid";
-            details.authenticator = new PushAuthenticator();
-
-            CredentialsAuthSession session =
-                    new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
-            progress("Approve the sign-in in your Steam Mobile app...");
-
-            AuthPollResult poll = session.pollingWaitForResult().get();
-            accountName = poll.getAccountName();
-            refreshToken = poll.getRefreshToken();
-            Log.i(TAG, "AUTH OK: account=" + accountName);
-            logOnWithToken();
+            LogOnDetails details = login.logOnDetails(steamClient, listener, 151);   // apart from the downloader's 149
+            if (!cancelled) steamUser.logOn(details);
         } catch (Throwable t) {
             Log.e(TAG, "Auth failed", t);
             boolean connectionDropped =
@@ -284,25 +264,16 @@ public class SteamCloudSpike implements Runnable, Cancellable {
                 progress("Sign-in interrupted by a connection drop — reconnecting, approve again "
                         + "(attempt " + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
             } else {
-                done("auth error: " + t.getMessage());
+                done("Steam sign-in failed: " + SteamLogin.authError(t));
                 running = false;
             }
         }
     }
 
-    private void logOnWithToken() {
-        LogOnDetails lod = new LogOnDetails();
-        lod.setUsername(accountName);
-        lod.setAccessToken(refreshToken);
-        lod.setLoginID(151);   // distinct from the downloader's 149 so the two can't collide
-        progress("Logging in...");
-        steamUser.logOn(lod);
-    }
-
     private void onDisconnected(DisconnectedCallback cb) {
         Log.i(TAG, "Disconnected (userInitiated=" + cb.isUserInitiated() + ")");
         if (cb.isUserInitiated() || enumerationCompleted
-                || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
+                || (!login.hasToken() && authAttempts >= MAX_AUTH_ATTEMPTS)) {
             running = false;
             if (!enumerationCompleted && !cb.isUserInitiated()) done("connection lost.");
             return;
@@ -316,10 +287,13 @@ public class SteamCloudSpike implements Runnable, Cancellable {
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("logOn failed: " + cb.getResult());
+            done(login.logonRejected(cb.getResult()));
             running = false;
             return;
         }
+        if (cancelled) return;
+        String saved = login.logonSucceeded();   // "Remember": the session saved (or why not)
+        if (saved != null) progress(saved);
         // Start the pull EXACTLY once. onLoggedOn fires again on every reconnect (the CM websocket
         // drops mid-pull), and a plain volatile check-then-set let two threads both pass and run the
         // whole file loop concurrently (bogus "N failed" summary; double writes deduped only by
@@ -1657,26 +1631,6 @@ public class SteamCloudSpike implements Runnable, Cancellable {
         } catch (Throwable t) {
             Log.w(TAG, "sha1 failed for " + f + ": " + t);
             return null;
-        }
-    }
-
-    private class PushAuthenticator implements IAuthenticator {
-        @Override
-        public CompletableFuture<Boolean> acceptDeviceConfirmation() {
-            Log.i(TAG, "acceptDeviceConfirmation -> true (Steam Mobile approval push)");
-            return CompletableFuture.completedFuture(Boolean.TRUE);
-        }
-        @Override
-        public CompletableFuture<String> getDeviceCode(boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, null)
-                    : CompletableFuture.completedFuture("");
-        }
-        @Override
-        public CompletableFuture<String> getEmailCode(String email, boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, email)
-                    : CompletableFuture.completedFuture("");
         }
     }
 }

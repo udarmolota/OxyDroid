@@ -592,4 +592,22 @@
     <string name="transfer_dlc_none">В этом экземпляре нет DLC</string>
     <string name="transfer_dlc_unrecorded">DLC в этом экземпляре установлены до того, как лаунчер начал записывать их файлы: поставь DLC заново один раз (из Steam или DLC-ZIP), тогда их можно будет экспортировать</string>
     <string name="transfer_dlc_exported">DLC экспортированы: %1$s</string>
+
+    <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
+    <string name="card_steam_playtime">Время игры в Steam</string>
+    <string name="steam_playtime_label">Засчитывать время игры в Steam</string>
+    <string name="steam_playtime_hint">При запуске игры вы остаётесь подключены к Steam, время сессии синхронизируется со Steam.</string>
+    <string name="steam_playtime_keepalive">Сессия Steam для подсчёта времени</string>
+    <string name="steam_session_remember">Запомнить вход в Steam</string>
+    <string name="steam_session_account_label">Сохранённый аккаунт Steam:</string>
+    <string name="steam_session_account_info">Вход в Steam для %1$s хранится на этом телефоне в зашифрованном виде — для загрузок, Steam Cloud и запуска игры. Пароль не сохраняется.</string>
+    <string name="steam_session_forget">Забыть вход в Steam</string>
+    <string name="steam_session_saved">Вход в Steam сохранён на этом устройстве.</string>
+    <string name="steam_session_save_failed">Вход выполнен, но сохранить сессию не удалось.</string>
+    <string name="steam_session_forget_failed">Не удалось удалить сохранённый вход в Steam. Попробуйте ещё раз.</string>
+    <string name="steam_session_sign_in_again">Сохранённый вход в Steam больше недоступен. Войдите заново и подтвердите вход в Steam Guard.</string>
+
+    <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
+    <string name="old_game_title">Слишком старая версия игры</string>
+    <string name="old_game_message">В %1$s старая версия Oxygen Not Included, старше %2$s (Unity %3$s). OxyDroid запускает %2$s (март 2026) и новее: тогда игра перешла на новый движок Unity, и старые версии запуститься не могут.\n\nСкачайте актуальную версию: на странице «Игра» со своим аккаунтом Steam или в Steam на ПК без бета-ветки (Свойства → Бета-версии → Нет). Потом импортируйте её заново.</string>
 </resources>

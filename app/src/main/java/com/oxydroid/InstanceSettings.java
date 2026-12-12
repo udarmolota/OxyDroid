@@ -410,6 +410,17 @@ public class InstanceSettings {
         p.edit().putBoolean(pfx + "steam_achievements", v).apply();
     }
 
+    // Steam playtime (native engine): with this on, every launch signs in to Steam and keeps the
+    // session marked as playing Oxygen Not Included while the game runs, so Steam counts the hours
+    // (SteamTicketLogin). Off by default: it needs a Steam sign-in at each launch, or a saved one.
+    public boolean isSteamPlaytime() {
+        return p.getBoolean(pfx + "steam_playtime", false);
+    }
+
+    public void setSteamPlaytime(boolean v) {
+        p.edit().putBoolean(pfx + "steam_playtime", v).apply();
+    }
+
     // --- Extra env vars (KEY=VALUE, space-separated). Per-instance, falls back to the global value. ---
     // Power-user / diagnostic knob applied last in GameLauncher, so it can OVERRIDE the box64 defaults.
     // E.g. "BOX64_DYNAREC_ALIGNED_ATOMICS=1" (Mali/Cortex save-corruption test) or
@@ -483,6 +494,7 @@ public class InstanceSettings {
                 .remove(pfx + "mod_support")
                 .remove(pfx + "crossplay")
                 .remove(pfx + "steam_achievements")
+                .remove(pfx + "steam_playtime")
                 .remove(pfx + "env_vars")
                 .remove(pfx + "haptic")
                 .remove(pfx + "reverse_landscape")

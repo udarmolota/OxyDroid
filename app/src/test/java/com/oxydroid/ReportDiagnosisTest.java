@@ -66,4 +66,21 @@ public class ReportDiagnosisTest {
         String log = "[WARNING] 03:02:35 KleiMetrics: Exception (retrying in 64 seconds)";
         assertTrue(has(ReportDiagnosis.diagnoseText(null, null, log), "(harmless)"));
     }
+
+    @Test
+    public void oldGameVersionIsNotMemory() {
+        String log = "E Unity   : Invalid serialized file version. File: \"/data/user/0/com.oxydroid/files/instances/ONI/"
+                + "native_engine/data.zip/assets/bin/Data/globalgamemanagers\". Expected version: 6000.3.17f1. Actual version: 2020.3.30f1.";
+        ReportDiagnosis.LastExit kill = new ReportDiagnosis.LastExit("2026-12-12 19:28:07", "SIGNALED", 9, true, 0, null);
+        List<String> f = ReportDiagnosis.diagnoseText(null, kill, log);
+        assertTrue(has(f, "older than U58 (Unity 2020.3.30f1)"));
+        assertTrue(!has(f, "memory"));
+    }
+
+    @Test
+    public void unityMajorVersion() {
+        assertTrue(com.oxydroid.game.GameInventory.isTooOld("2020.3.30f1"));
+        assertTrue(!com.oxydroid.game.GameInventory.isTooOld("6000.3.17f1"));
+        assertTrue(!com.oxydroid.game.GameInventory.isTooOld(null));
+    }
 }

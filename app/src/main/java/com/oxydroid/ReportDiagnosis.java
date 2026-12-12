@@ -99,7 +99,13 @@ public final class ReportDiagnosis {
         /** The APK's signer is not the release key (a repack from an APK site). */
         public String foreignSigner;
         public boolean adoptableStorage;
+        /** The Unity version of game files older than GameInventory.MIN_GAME_VERSION; null if not. */
+        public String oldGameUnity;
     }
+
+    // Unity refusing the game's data: built with another Unity major version (an old game version).
+    private static final Pattern WRONG_DATA_VERSION =
+            Pattern.compile("Invalid serialized file version\\.[^\\n]*?Actual version: ([0-9]{4}\\.[0-9]+\\.[0-9]+[a-z][0-9]+)");
 
     private ReportDiagnosis() {}
 
@@ -120,6 +126,18 @@ public final class ReportDiagnosis {
     /** {@link #diagnose} on text already read. Package-private for tests. */
     static List<String> diagnoseText(State state, LastExit lastExit, String text) {
         Set<String> findings = new LinkedHashSet<>();
+        // An old game version first: everything after it (a kill on screen, no frame) follows from it.
+        String oldUnity = state != null ? state.oldGameUnity : null;
+        Matcher wrong = WRONG_DATA_VERSION.matcher(text);
+        if (oldUnity == null && wrong.find()) oldUnity = wrong.group(1);
+        boolean oldGame = oldUnity != null;
+        if (oldGame) {
+            findings.add("The game files are an old version of Oxygen Not Included, older than "
+                    + com.oxydroid.game.GameInventory.MIN_GAME_VERSION + " (Unity " + oldUnity + "). OxyDroid runs "
+                    + com.oxydroid.game.GameInventory.MIN_GAME_VERSION + " (March 2026) and newer: the player needs"
+                    + " the current version (in Steam: no beta branch), imported again. Old copies from other"
+                    + " sources stay too old.");
+        }
         if (state != null) {
             if (state.simulation != null && state.simulation.startsWith("MISSING")) {
                 findings.add("No simulation library in the game folder: neither the macOS SimDLL nor the Linux"
@@ -146,7 +164,7 @@ public final class ReportDiagnosis {
             } else if (reason.startsWith("ANR")) {
                 findings.add("The game's last exit (" + lastExit.when + ") was a hang (ANR): its stack is in exit_info.txt.");
             } else if (reason.startsWith("LOW_MEMORY")
-                    || (lastExit.onScreen && reason.startsWith("SIGNALED") && lastExit.status == 9)) {
+                    || (!oldGame && lastExit.onScreen && reason.startsWith("SIGNALED") && lastExit.status == 9)) {
                 findings.add("Android killed the game while it was on screen (" + lastExit.when
                         + (pssMb > 0 ? ", " + pssMb + " MB in use" : "")
                         + "), almost always for memory: close other apps, lower the render scale.");

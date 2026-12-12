@@ -344,6 +344,18 @@ IL2MONO_API void il2cpp_debugger_set_agent_options(const char* options)
 IL2MONO_API void il2cpp_set_config(const char* executable_path)
 {
     FIRST_CALL();
+    // System.Configuration needs the domain's config file name, or every HTTPS request fails before
+    // connecting: ServicePointManager's type initializer throws "The 'ExeConfigFilename' argument
+    // cannot be null" (the Klei servers, GitHub issue #6). The engine passes the Android player's
+    // path; a desktop player uses the game's folder, and so do we. The file itself may be absent:
+    // the rest comes from machine.config. With BepInEx, bepinex.c has set it already.
+    if (il2mono_domain && !getenv("DOORSTOP_PROCESS_PATH") && il2mono_cfg.cwd[0])
+    {
+        char config[sizeof(il2mono_cfg.cwd) + 32];
+        snprintf(config, sizeof(config), "%s/game.exe.config", il2mono_cfg.cwd);
+        p_mono_domain_set_config(il2mono_domain, il2mono_cfg.cwd, config);
+        LOGI("domain config %s", config);
+    }
 }
 
 IL2MONO_API void il2cpp_override_stack_backtrace(void* callback)

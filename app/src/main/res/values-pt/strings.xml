@@ -599,4 +599,22 @@ Na nuvem: %2$s
     <string name="transfer_dlc_none">Esta instância não tem DLC</string>
     <string name="transfer_dlc_unrecorded">Os DLCs desta instância foram instalados antes de o launcher registrar os arquivos: instale-os de novo (da Steam ou de um ZIP de DLC) para poder exportá-los</string>
     <string name="transfer_dlc_exported">DLCs exportados: %1$s</string>
+
+    <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
+    <string name="card_steam_playtime">Tempo de jogo na Steam</string>
+    <string name="steam_playtime_label">Contar o tempo de jogo na Steam</string>
+    <string name="steam_playtime_hint">Enquanto você joga, fica conectado à Steam e o tempo de sessão é sincronizado com a Steam.</string>
+    <string name="steam_playtime_keepalive">Sessão Steam para o tempo de jogo</string>
+    <string name="steam_session_remember">Lembrar o login da Steam</string>
+    <string name="steam_session_account_label">Conta Steam salva:</string>
+    <string name="steam_session_account_info">O login da Steam de %1$s fica salvo criptografado neste telefone, para downloads, Steam Cloud e o início do jogo. A senha nunca é salva.</string>
+    <string name="steam_session_forget">Esquecer o login da Steam</string>
+    <string name="steam_session_saved">Login da Steam salvo neste dispositivo.</string>
+    <string name="steam_session_save_failed">Login efetuado, mas não foi possível salvar a sessão.</string>
+    <string name="steam_session_forget_failed">Não foi possível apagar o login salvo. Tente de novo.</string>
+    <string name="steam_session_sign_in_again">A sessão salva não está mais disponível. Entre de novo e confirme com o Steam Guard.</string>
+
+    <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
+    <string name="old_game_title">Esta versão do jogo é antiga demais</string>
+    <string name="old_game_message">%1$s tem uma versão antiga de Oxygen Not Included, anterior à %2$s (Unity %3$s). O OxyDroid roda a %2$s (março de 2026) e mais recentes: nessa versão o jogo passou para um motor Unity mais novo, e as versões antigas não conseguem iniciar.\n\nBaixe a versão atual: na página Jogo com sua conta Steam, ou com a Steam no PC sem ramo beta (Propriedades → Betas → Nenhum). Depois importe de novo.</string>
 </resources>

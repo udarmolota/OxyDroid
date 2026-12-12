@@ -597,4 +597,22 @@ En la nube: %2$s
     <string name="transfer_dlc_none">Esta instancia no tiene DLC</string>
     <string name="transfer_dlc_unrecorded">Los DLC de esta instancia se instalaron antes de que el lanzador anotara sus archivos: instálalos otra vez (desde Steam o un ZIP de DLC) para poder exportarlos</string>
     <string name="transfer_dlc_exported">DLC exportados: %1$s</string>
+
+    <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
+    <string name="card_steam_playtime">Tiempo de juego en Steam</string>
+    <string name="steam_playtime_label">Contar el tiempo de juego en Steam</string>
+    <string name="steam_playtime_hint">Mientras juegas sigues conectado a Steam y el tiempo de sesión se sincroniza con Steam.</string>
+    <string name="steam_playtime_keepalive">Sesión de Steam para el tiempo de juego</string>
+    <string name="steam_session_remember">Recordar el inicio de sesión de Steam</string>
+    <string name="steam_session_account_label">Cuenta de Steam guardada:</string>
+    <string name="steam_session_account_info">El inicio de sesión de Steam de %1$s se guarda cifrado en este teléfono para descargas, Steam Cloud y el inicio del juego. La contraseña nunca se guarda.</string>
+    <string name="steam_session_forget">Olvidar el inicio de sesión de Steam</string>
+    <string name="steam_session_saved">Se guardó el inicio de sesión de Steam en este dispositivo.</string>
+    <string name="steam_session_save_failed">Se inició sesión, pero no se pudo guardar.</string>
+    <string name="steam_session_forget_failed">No se pudo eliminar el inicio de sesión guardado. Vuelve a intentarlo.</string>
+    <string name="steam_session_sign_in_again">La sesión guardada ya no está disponible. Vuelve a iniciar sesión y confirma con Steam Guard.</string>
+
+    <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
+    <string name="old_game_title">Esta versión del juego es demasiado antigua</string>
+    <string name="old_game_message">%1$s tiene una versión antigua de Oxygen Not Included, anterior a %2$s (Unity %3$s). OxyDroid ejecuta %2$s (marzo de 2026) y posteriores: entonces el juego pasó a un motor Unity más nuevo y las versiones anteriores no pueden iniciarse.\n\nConsigue la versión actual: en la página Juego con tu cuenta de Steam, o con Steam en un PC sin rama beta (Propiedades → Betas → Ninguna). Luego vuelve a importarla.</string>
 </resources>

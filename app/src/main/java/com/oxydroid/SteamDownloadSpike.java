@@ -11,11 +11,6 @@ import in.dragonbra.javasteam.depotdownloader.data.DownloadItem;
 import in.dragonbra.javasteam.depotdownloader.data.PubFileItem;
 import in.dragonbra.javasteam.enums.EDepotFileFlag;
 import in.dragonbra.javasteam.enums.EResult;
-import in.dragonbra.javasteam.steam.authentication.AuthPollResult;
-import in.dragonbra.javasteam.steam.authentication.AuthSessionDetails;
-import in.dragonbra.javasteam.steam.authentication.CredentialsAuthSession;
-import in.dragonbra.javasteam.steam.authentication.IAuthenticator;
-import in.dragonbra.javasteam.steam.authentication.SteamAuthentication;
 import in.dragonbra.javasteam.steam.cdn.Client;
 import in.dragonbra.javasteam.steam.cdn.Server;
 import in.dragonbra.javasteam.steam.handlers.steamapps.License;
@@ -78,9 +73,8 @@ import kotlinx.coroutines.GlobalScope;
  * fetches the manifest, the (ownership-gated) depot key, downloads + decompresses the CDN chunks
  * (VZip via xz / VZstd via zstd-jni) and lays them out under an absolute install dir.
  *
- * NO token storage: the refresh token is kept ONLY in memory (a field) for this run, never written
- * to disk — exactly per the project constraint. The in-memory copy lets us re-logon transparently
- * after a transient CM disconnect WITHOUT another Steam Mobile approval.
+ * Reconnects reuse the login for this run (SteamLogin). The player can also opt in to remembering
+ * it for later (SteamSessionStore, encrypted).
  *
  * Resilience: the first on-device test failed because the CM websocket dropped (the app was briefly
  * backgrounded for the Steam Mobile approval) and we gave up on the first disconnect. Now we
@@ -130,7 +124,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     /** Steam's CDN edge nodes 503 under load; retry patiently on another server rather than fail. */
     private static final int MAX_CHUNK_TRIES = 30;
 
-    private final String username, password;
+    private final SteamLogin login;
     private final String instanceName;   // GAME mode: download lands in instances/<name>
     private final String installDir;      // GAME mode: ABSOLUTE path = AppStorage.getInstanceDir(name)
     private final boolean manifestOnly;
@@ -149,10 +143,6 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private SteamUser steamUser;
     private List<License> licenseList;
 
-    // In-memory session (never persisted) — reused to re-logon after a reconnect without re-approval.
-    private volatile String accountName;
-    private volatile String refreshToken;
-
     private volatile boolean running;
     private volatile Thread workerThread;          // the depot-download thread (interrupted on cancel)
     private volatile boolean cancelled;            // user requested cancel
@@ -167,10 +157,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     private int authAttempts;                      // initial-sign-in attempts (drops during approval)
 
     /** GAME mode: download the game into instances/&lt;name&gt; and make it launchable. */
-    public SteamDownloadSpike(String username, String password, String instanceName,
+    public SteamDownloadSpike(SteamLogin login, String instanceName,
                               boolean manifestOnly, long manifestId, Listener listener) {
-        this.username = username;
-        this.password = password;
+        this.login = login;
         this.instanceName = instanceName;
         // Download straight into the instance's game dir; once the game binary lands there,
         // GameInstance.isInstalled() is true and it becomes launchable.
@@ -181,11 +170,15 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         this.listener = listener;
     }
 
+    /** One-off credentials, never remembered (the hidden manifest check in Settings). */
+    public SteamDownloadSpike(String username, String password, String instanceName,
+                              boolean manifestOnly, long manifestId, Listener listener) {
+        this(SteamLogin.credentials(null, username, password, false), instanceName, manifestOnly, manifestId, listener);
+    }
+
     /** MODS mode ctor. */
-    private SteamDownloadSpike(String username, String password,
-                               List<Long> workshopIds, Listener listener) {
-        this.username = username;
-        this.password = password;
+    private SteamDownloadSpike(SteamLogin login, List<Long> workshopIds, Listener listener) {
+        this.login = login;
         this.workshopIds = workshopIds;
         this.listener = listener;
         this.instanceName = null;
@@ -200,7 +193,7 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      * the UGC; same as `depotdownloader -app 294100 -pubfile <id>`, which runs under your account).
      */
     public static SteamDownloadSpike forMods(String username, String password, List<Long> workshopIds, Listener listener) {
-        return new SteamDownloadSpike(username, password, workshopIds, listener);
+        return new SteamDownloadSpike(SteamLogin.credentials(null, username, password, false), workshopIds, listener);
     }
 
     /**
@@ -210,15 +203,14 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      */
     public static SteamDownloadSpike forWorkshop(String username, String password, List<Long> workshopIds,
                                                  File userDataDir, Listener listener) {
-        SteamDownloadSpike d = new SteamDownloadSpike(username, password, workshopIds, listener);
+        SteamDownloadSpike d = new SteamDownloadSpike(SteamLogin.credentials(null, username, password, false), workshopIds, listener);
         d.modsUserDataDir = userDataDir;
         return d;
     }
 
     /** DLC mode ctor: the content is downloaded into a work folder, not an instance. */
-    private SteamDownloadSpike(String username, String password, File workDir, Listener listener) {
-        this.username = username;
-        this.password = password;
+    private SteamDownloadSpike(SteamLogin login, File workDir, Listener listener) {
+        this.login = login;
         this.instanceName = null;
         this.installDir = workDir.getAbsolutePath();
         this.manifestOnly = false;
@@ -233,9 +225,9 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
      * or for a new instance later: game.DlcZip). The game download puts the owned DLCs straight into
      * its instance instead, and its backup ZIP has them.
      */
-    public static SteamDownloadSpike forDlcs(String username, String password, Listener listener) {
+    public static SteamDownloadSpike forDlcs(SteamLogin login, Listener listener) {
         File work = new File(AppStorage.requireSingleton().getCachePath(), "dlc_download");
-        SteamDownloadSpike d = new SteamDownloadSpike(username, password, work, listener);
+        SteamDownloadSpike d = new SteamDownloadSpike(login, work, listener);
         d.dlcOnly = true;
         return d;
     }
@@ -313,33 +305,22 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
     }
 
     private void onConnected(ConnectedCallback cb) {
+        if (!login.isCurrent()) {
+            done(login.signInAgain());
+            running = false;
+            return;
+        }
         try {
-            // Reconnect path: reuse the in-memory token, no second Steam Mobile approval.
-            if (refreshToken != null) {
-                progress("Reconnected. Logging on with cached session...");
-                logOnWithToken();
-                return;
+            // A reconnect reuses this run's token (no second Steam Mobile approval); a saved session
+            // logs on straight away; otherwise the password sign-in, approved in Steam Mobile.
+            if (!login.hasToken()) {
+                authAttempts++;
+                progress("Connected. Authenticating with Steam...");
+            } else {
+                progress("Logging in with the Steam session...");
             }
-
-            progress("Connected. Authenticating '" + username + "'...");
-            authAttempts++;
-            AuthSessionDetails details = new AuthSessionDetails();
-            details.username = username;
-            details.password = password;
-            details.persistentSession = false;          // do NOT persist — ephemeral token, no storage
-            details.deviceFriendlyName = "OxyDroid";
-            details.authenticator = new PushAuthenticator();
-
-            CredentialsAuthSession session =
-                    new SteamAuthentication(steamClient).beginAuthSessionViaCredentials(details).get();
-            progress("Approve the sign-in in your Steam Mobile app...");
-
-            AuthPollResult poll = session.pollingWaitForResult().get();
-            accountName = poll.getAccountName();
-            refreshToken = poll.getRefreshToken();       // kept in memory only
-            Log.i(TAG, "AUTH OK: account=" + accountName
-                    + " tokenLen=" + (refreshToken == null ? 0 : refreshToken.length()));
-            logOnWithToken();
+            LogOnDetails details = login.logOnDetails(steamClient, listener, 149);
+            if (!cancelled) steamUser.logOn(details);
         } catch (Throwable t) {
             Log.e(TAG, "Auth failed", t);
             // A CancellationException here = the CM connection DROPPED while we waited for the Steam
@@ -355,26 +336,17 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
                         + "approve again (attempt " + authAttempts + "/" + MAX_AUTH_ATTEMPTS + ")…");
                 // running stays true → onDisconnected reconnects → onConnected re-runs the sign-in.
             } else {
-                done("auth error: " + describe(t));
+                done("Steam sign-in failed: " + SteamLogin.authError(t));
                 running = false;
             }
         }
-    }
-
-    private void logOnWithToken() {
-        LogOnDetails lod = new LogOnDetails();
-        lod.setUsername(accountName);
-        lod.setAccessToken(refreshToken);
-        lod.setLoginID(149);
-        progress("Logging in...");
-        steamUser.logOn(lod);
     }
 
     private void onDisconnected(DisconnectedCallback cb) {
         Log.i(TAG, "Disconnected (userInitiated=" + cb.isUserInitiated() + ")");
         // Stop for good on a user-initiated disconnect, on success, or once retries are exhausted.
         if (cb.isUserInitiated() || downloadCompleted || downloadAttempts >= MAX_DOWNLOAD_ATTEMPTS
-                || (refreshToken == null && authAttempts >= MAX_AUTH_ATTEMPTS)) {
+                || (!login.hasToken() && authAttempts >= MAX_AUTH_ATTEMPTS)) {
             running = false;
             if (!downloadCompleted && !cb.isUserInitiated()) {
                 done("connection lost; gave up after " + downloadAttempts + " attempt(s). "
@@ -392,10 +364,13 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
 
     private void onLoggedOn(LoggedOnCallback cb) {
         if (cb.getResult() != EResult.OK) {
-            done("logOn failed: " + cb.getResult());
+            done(login.logonRejected(cb.getResult()));
             running = false;
             return;
         }
+        if (cancelled) return;
+        String saved = login.logonSucceeded();   // "Remember": the session saved (or why not)
+        if (saved != null) progress(saved);
         progress("Logged on. Waiting for license list...");
         // The download starts in onLicenseList (DepotDownloader needs the account's licenses).
     }
@@ -1421,26 +1396,5 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         StackTraceElement[] st = t.getStackTrace();
         if (st != null && st.length > 0) sb.append("  @ ").append(st[0]);
         return sb.toString();
-    }
-
-    /** Approves via Steam Mobile push when possible; otherwise asks the UI for a Steam Guard code. */
-    private class PushAuthenticator implements IAuthenticator {
-        @Override
-        public CompletableFuture<Boolean> acceptDeviceConfirmation() {
-            Log.i(TAG, "acceptDeviceConfirmation -> true (Steam Mobile approval push)");
-            return CompletableFuture.completedFuture(Boolean.TRUE);
-        }
-        @Override
-        public CompletableFuture<String> getDeviceCode(boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, null)
-                    : CompletableFuture.completedFuture("");
-        }
-        @Override
-        public CompletableFuture<String> getEmailCode(String email, boolean previousCodeWasIncorrect) {
-            return listener != null
-                    ? listener.requestSteamGuardCode(previousCodeWasIncorrect, email)
-                    : CompletableFuture.completedFuture("");
-        }
     }
 }

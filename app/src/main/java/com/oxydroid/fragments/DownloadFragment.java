@@ -47,7 +47,9 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
 
     private final Handler mainH = new Handler(Looper.getMainLooper());
 
-    private EditText etInstance, etUser, etPass, etManifest, etModsIds, etModsBrowserId;
+    private EditText etInstance, etManifest, etModsIds, etModsBrowserId;
+    /** The Steam account: typed, or the remembered one (SteamLogin), shared with Steam Cloud. */
+    private SteamLoginPanel steamLogin;
     private Button btnStart, btnModsStart, btnModsBrowser, btnCancel, btnDlcStart, btnDlcAdd, btnDlcFromZip, btnModsInstall;
     private View sectionDlc;
 
@@ -75,8 +77,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         // download with the SAME name resumes it — so the name is worth showing, not guessing.
         if (etInstance.getText().length() == 0)
             etInstance.setText(com.oxydroid.AppStorage.freeDefaultInstanceName());
-        etUser     = v.findViewById(R.id.et_dl_user);
-        etPass     = v.findViewById(R.id.et_dl_pass);
+        steamLogin = new SteamLoginPanel(v);
         etManifest = v.findViewById(R.id.et_dl_manifest);
         btnStart   = v.findViewById(R.id.btn_dl_start);
         etModsIds  = v.findViewById(R.id.et_mods_ids);
@@ -170,8 +171,15 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (steamLogin != null) steamLogin.refresh();   // the other screen may have remembered or forgotten one
+    }
+
+    @Override
     public void onDestroyView() {
         SteamDownloadState.get().clearView(this);
+        steamLogin = null;
         super.onDestroyView();
     }
 
@@ -180,7 +188,8 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         if (SteamDownloadState.get().isDownloading()) return;
         final String name = text(etInstance);
         if (name.isEmpty()) { etInstance.setError(getString(R.string.error_name_required)); return; }
-        if (!loginFilled()) return;
+        com.oxydroid.SteamLogin login = steamLogin.takeLogin();
+        if (login == null) return;
 
         long manifestId = 0L;   // 0 = the newest public build
         try {
@@ -189,7 +198,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         } catch (NumberFormatException ignored) { /* blank/invalid → default */ }
 
         SteamDownloadState st = SteamDownloadState.get();
-        SteamDownloadSpike dl = new SteamDownloadSpike(text(etUser), etPass.getText().toString(), name,
+        SteamDownloadSpike dl = new SteamDownloadSpike(login, name,
                 /* manifestOnly */ false, manifestId, st);
         // The backup archive is packed after the bar hits 100%, and that step is long enough that
         // people close the app thinking it hung. Say so before they start waiting.
@@ -203,14 +212,15 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     // ---- DLC: the DLCs the account owns, into a ZIP in /Download/OxyDroid, then into an instance ----
     private void startDlcs() {
         if (SteamDownloadState.get().isDownloading()) return;
-        if (!loginFilled()) return;
         // The copy goes to the public Download folder: All-files access on Android 11+.
         if (!StorageAccess.hasAllFilesAccess()) {
             StorageAccess.requestAllFilesAccess(requireActivity());
             return;
         }
+        com.oxydroid.SteamLogin login = steamLogin.takeLogin();
+        if (login == null) return;
         SteamDownloadState st = SteamDownloadState.get();
-        SteamDownloadSpike dl = SteamDownloadSpike.forDlcs(text(etUser), etPass.getText().toString(), st);
+        SteamDownloadSpike dl = SteamDownloadSpike.forDlcs(login, st);
         st.begin(appCtx, null);
         st.setActive(dl);
         beginUi();
@@ -444,12 +454,6 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
     }
 
     // ---- shared ----
-    private boolean loginFilled() {
-        if (text(etUser).isEmpty()) { etUser.setError("Required"); return false; }
-        if (etPass.getText().toString().isEmpty()) { etPass.setError("Required"); return false; }
-        return true;
-    }
-
     private void beginUi() {
         setControlsEnabled(false);
         btnCancel.setVisibility(View.VISIBLE);
@@ -467,8 +471,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         if (btnModsStart != null) btnModsStart.setEnabled(enabled);
         if (btnModsBrowser != null) btnModsBrowser.setEnabled(enabled);
         if (etInstance != null) etInstance.setEnabled(enabled);
-        if (etUser != null) etUser.setEnabled(enabled);
-        if (etPass != null) etPass.setEnabled(enabled);
+        if (steamLogin != null) steamLogin.setEnabled(enabled);
         if (etManifest != null) etManifest.setEnabled(enabled);
         if (etModsIds != null) etModsIds.setEnabled(enabled);
     }
@@ -491,6 +494,7 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
 
     @Override
     public void onFinished(String message) {
+        if (steamLogin != null) steamLogin.refresh();   // "Remember" may have saved the account just now
         setControlsEnabled(true);
         if (btnDlcAdd != null) showDlcAdd();
         if (btnModsInstall != null) showModsInstall();

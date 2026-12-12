@@ -614,4 +614,22 @@ In the cloud: %2$s
     <string name="transfer_dlc_none">This instance has no DLC</string>
     <string name="transfer_dlc_unrecorded">This instance\'s DLC files were installed before the launcher recorded them: install its DLCs again once (from Steam or a DLC ZIP) to export them</string>
     <string name="transfer_dlc_exported">DLC exported: %1$s</string>
+
+    <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
+    <string name="card_steam_playtime">Steam playtime</string>
+    <string name="steam_playtime_label">Count playtime in Steam</string>
+    <string name="steam_playtime_hint">While the game runs you stay connected to Steam, and the session time is synced to Steam.</string>
+    <string name="steam_playtime_keepalive">Steam session for playtime</string>
+    <string name="steam_session_remember">Remember Steam sign-in</string>
+    <string name="steam_session_account_label">Saved Steam account:</string>
+    <string name="steam_session_account_info">The Steam sign-in for %1$s is kept on this phone, encrypted, for downloads, Steam Cloud and game launches. The password is never saved.</string>
+    <string name="steam_session_forget">Forget Steam sign-in</string>
+    <string name="steam_session_saved">Steam sign-in saved on this device.</string>
+    <string name="steam_session_save_failed">Signed in, but the session was not saved.</string>
+    <string name="steam_session_forget_failed">Could not remove the saved Steam sign-in. Try again.</string>
+    <string name="steam_session_sign_in_again">The saved Steam sign-in is no longer available. Sign in again and confirm with Steam Guard.</string>
+
+    <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
+    <string name="old_game_title">This game version is too old</string>
+    <string name="old_game_message">%1$s has an old version of Oxygen Not Included, older than %2$s (Unity %3$s). OxyDroid runs %2$s (March 2026) and newer: the game moved to a newer Unity engine then, and older versions cannot start.\n\nGet the current version: on the Game page with your Steam account, or with Steam on a PC without a beta branch (Properties → Betas → None). Then import it again.</string>
 </resources>

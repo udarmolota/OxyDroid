@@ -112,6 +112,10 @@ Android refuses to update your copy with the one from GitHub, your copy is not t
 
 ## Getting the game files
 
+**Game version.** OxyDroid runs Oxygen Not Included **U58 (March 2026) or newer**, the current
+version. Older versions, from before the game moved to Unity 6, cannot start: in Steam, leave the
+game on no beta branch. The launcher checks this before a launch.
+
 **From Steam, inside the launcher.** Sign in with your Steam account on the **Game** page. The
 launcher fetches the Linux build of the game and the one file it needs from the macOS build, and the
 **DLC** tab fetches the DLC you own. The sign-in is approved in the Steam Mobile app, so Steam Guard

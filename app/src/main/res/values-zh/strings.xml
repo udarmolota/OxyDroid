@@ -577,4 +577,22 @@
     <string name="transfer_dlc_none">此实例没有 DLC</string>
     <string name="transfer_dlc_unrecorded">本实例的 DLC 是启动器记录之前安装的：请重新安装一次 DLC（从 Steam 或 DLC 压缩包），之后即可导出</string>
     <string name="transfer_dlc_exported">DLC 已导出：%1$s</string>
+
+    <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
+    <string name="card_steam_playtime">Steam 游戏时间</string>
+    <string name="steam_playtime_label">在 Steam 中统计游戏时间</string>
+    <string name="steam_playtime_hint">游戏运行时会保持与 Steam 的连接，游戏时长会同步到 Steam。</string>
+    <string name="steam_playtime_keepalive">用于统计游戏时间的 Steam 会话</string>
+    <string name="steam_session_remember">记住 Steam 登录</string>
+    <string name="steam_session_account_label">已保存的 Steam 账户：</string>
+    <string name="steam_session_account_info">%1$s 的 Steam 登录以加密形式保存在此手机上，用于下载、Steam 云和启动游戏。密码永远不会被保存。</string>
+    <string name="steam_session_forget">忘记 Steam 登录</string>
+    <string name="steam_session_saved">Steam 登录已保存在此设备上。</string>
+    <string name="steam_session_save_failed">已登录，但无法保存会话。</string>
+    <string name="steam_session_forget_failed">无法删除已保存的 Steam 登录。请重试。</string>
+    <string name="steam_session_sign_in_again">已保存的 Steam 登录不再可用。请重新登录并通过 Steam 令牌确认。</string>
+
+    <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
+    <string name="old_game_title">游戏版本过旧</string>
+    <string name="old_game_message">%1$s 中的缺氧（Oxygen Not Included）版本过旧，早于 %2$s（Unity %3$s）。OxyDroid 支持 %2$s（2026 年 3 月）及更新版本：游戏从那时起改用新版 Unity 引擎，旧版本无法启动。\n\n请获取最新版本：在“游戏”页面用 Steam 账户下载，或在电脑上的 Steam 中不使用测试版分支（属性 → 测试版 → 无），然后重新导入。</string>
 </resources>

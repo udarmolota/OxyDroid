@@ -521,6 +521,22 @@ public class LauncherFragment extends Fragment {
             box.show();
             return;
         }
+        // A game version older than the engine supports stops before its first frame, and the game's
+        // process is just killed: say so here instead (GameInventory.MIN_GAME_VERSION).
+        String unity = com.oxydroid.game.GameInventory.unityVersion(new File(gi.getGamePath(), gi.getDataDirectoryName()));
+        if (com.oxydroid.game.GameInventory.isTooOld(unity)) {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder box =
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.old_game_title)
+                    .setMessage(getString(R.string.old_game_message, gi.getName(),
+                            com.oxydroid.game.GameInventory.MIN_GAME_VERSION, unity))
+                    .setPositiveButton(android.R.string.ok, null);
+            if (com.oxydroid.LauncherActivity.WIKI_READY)
+                box.setNeutralButton(R.string.nav_wiki, (d, w) -> Navigation.findNavController(requireView())
+                        .navigate(R.id.action_open_wiki, WikiFragment.section("get-game")));
+            box.show();
+            return;
+        }
         // The native engine runs the macOS build's simulation library natively. Without it, the
         // Linux build's own one runs under emulation (simx86): say so and let the player start, or
         // add the file. With neither, ask for the macOS one.
@@ -639,11 +655,19 @@ public class LauncherFragment extends Fragment {
         }).start();
     }
 
-    // Native engine (experimental): with Crossplay on, the Steam sign-in comes first (askCrossplaySignIn).
+    // Native engine: with Steam playtime on, the Steam sign-in comes first (SteamTicketLogin).
     private void startNativeEngine(GameInstance gi) {
-        // No Steam sign-in before the launch: crossplay is gone, and the achievements are synced
-        // from their own screen (MultiplayerFragment), with the game closed.
-        launchNativeEngine(requireContext().getApplicationContext(), gi, null);
+        // Without playtime there is no sign-in before the launch: the achievements are synced from
+        // their own screen (MultiplayerFragment), with the game closed.
+        if (!gi.settings().isSteamPlaytime()) {
+            launchNativeEngine(requireContext().getApplicationContext(), gi, null);
+            return;
+        }
+        // A remembered Steam sign-in (here or on the download / Steam Cloud screens) signs in without
+        // asking; otherwise the login form, with "Remember" for next time.
+        com.oxydroid.SteamLogin saved = com.oxydroid.SteamLogin.saved(requireContext());
+        if (saved != null) runCrossplaySignIn(gi, saved);
+        else askCrossplaySignIn(gi);
     }
 
     // ---- Steam sign-in before a launch: crossplay and/or achievements -------------------
@@ -654,6 +678,7 @@ public class LauncherFragment extends Fragment {
         View form = getLayoutInflater().inflate(R.layout.dialog_crossplay_login, null);
         com.google.android.material.textfield.TextInputEditText etUser = form.findViewById(R.id.et_crossplay_user);
         com.google.android.material.textfield.TextInputEditText etPass = form.findViewById(R.id.et_crossplay_pass);
+        android.widget.CheckBox cbRemember = form.findViewById(R.id.cb_crossplay_remember);
         String lastLogin = LauncherPreferences.requireSingleton().getSteamLoginName();
         etUser.setText(lastLogin);
         if (!lastLogin.isEmpty()) etPass.requestFocus();
@@ -674,18 +699,22 @@ public class LauncherFragment extends Fragment {
             }
             LauncherPreferences.requireSingleton().setSteamLoginName(user);
             dialog.dismiss();
-            runCrossplaySignIn(gi, user, pass);
+            runCrossplaySignIn(gi, com.oxydroid.SteamLogin.credentials(app, user, pass, cbRemember.isChecked()));
         }));
         dialog.show();
     }
 
     /**
-     * Signs in (SteamTicketLogin) behind a waiting dialog, then launches with the ticket. The Steam
-     * session outlives the launch by a few minutes; the keep-alive service holds the app's process
-     * for that time (and while the player is away approving in Steam Mobile).
+     * Signs in (SteamTicketLogin) behind a waiting dialog, then launches. With playtime the Steam
+     * session lasts as long as the game's process, marked as playing; the keep-alive service holds the
+     * app's process for that time (and while the player is away approving in Steam Mobile). With
+     * achievements on, the same sign-in sends the new ones first.
      */
-    private void runCrossplaySignIn(GameInstance gi, String user, String pass) {
+    private void runCrossplaySignIn(GameInstance gi, com.oxydroid.SteamLogin steamLogin) {
         android.content.Context app = requireContext().getApplicationContext();
+        boolean playtime = gi.settings().isSteamPlaytime();
+        // Playtime: the game runs in its own process (":unity"); the Steam session follows it.
+        java.util.function.BooleanSupplier gameRunning = playtime ? () -> nativeGameRunning(app) : null;
         androidx.appcompat.app.AlertDialog waiting =
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_OxyDroid_Dialog_Buttons)
                         .setTitle(R.string.crossplay_signin_title)
@@ -693,9 +722,10 @@ public class LauncherFragment extends Fragment {
                         .setCancelable(false)
                         .create();
         com.oxydroid.SteamTicketLogin[] login = new com.oxydroid.SteamTicketLogin[1];
-        login[0] = new com.oxydroid.SteamTicketLogin(user, pass,
+        login[0] = new com.oxydroid.SteamTicketLogin(steamLogin,
                 gi.settings().isCrossplay() ? com.oxydroid.game.NativeEngine.steamTicketFile(gi) : null,
                 gi.settings().isSteamAchievements() ? com.oxydroid.game.NativeEngine.steamStatsFile(gi) : null,
+                gameRunning,
                 new com.oxydroid.SteamTicketLogin.Listener() {
             @Override
             public java.util.concurrent.CompletableFuture<String> requestSteamGuardCode(boolean prevWrong, String email) {
@@ -767,7 +797,8 @@ public class LauncherFragment extends Fragment {
         waiting.setButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE, getString(android.R.string.cancel),
                 (d, w) -> login[0].cancel());
         waiting.show();
-        com.oxydroid.DownloadKeepAliveService.start(app, app.getString(R.string.crossplay_keepalive));
+        com.oxydroid.DownloadKeepAliveService.start(app, app.getString(
+                playtime ? R.string.steam_playtime_keepalive : R.string.crossplay_keepalive));
         new Thread(() -> {
             try {
                 login[0].run();
@@ -775,6 +806,16 @@ public class LauncherFragment extends Fragment {
                 com.oxydroid.DownloadKeepAliveService.stop(app);
             }
         }, "CrossplaySignIn").start();
+    }
+
+    /** Whether the native engine's process (this app's ":unity" process) is running. */
+    private static boolean nativeGameRunning(android.content.Context app) {
+        android.app.ActivityManager am = (android.app.ActivityManager) app.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+        java.util.List<android.app.ActivityManager.RunningAppProcessInfo> procs = am != null ? am.getRunningAppProcesses() : null;
+        if (procs == null) return false;
+        String name = app.getPackageName() + ":unity";
+        for (android.app.ActivityManager.RunningAppProcessInfo p : procs) if (name.equals(p.processName)) return true;
+        return false;
     }
 
     // Prepare the instance off the UI thread (first time builds the data archive, ~100 MB), then hand

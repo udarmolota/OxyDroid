@@ -199,6 +199,11 @@ public final class SteamStatsSync {
         }
     }
 
+    /** Steam playtime (SteamTicketLogin): marks the session as playing the game, or stops it. */
+    public static void setPlaying(SteamClient client, boolean on) {
+        playing(client, on);
+    }
+
     private static void playing(SteamClient client, boolean on) {
         ClientMsgProtobuf<CMsgClientGamesPlayed.Builder> msg =
                 new ClientMsgProtobuf<>(CMsgClientGamesPlayed.class, EMsg.ClientGamesPlayed);

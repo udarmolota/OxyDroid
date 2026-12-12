@@ -179,6 +179,11 @@ public final class ReportInfo {
             line(sb, "missing files", missing);
             line(sb, "download", gi.isDownloadUnfinished() ? "UNFINISHED (download marker present)" : "(none)");
             line(sb, "game version", gameVersion(gi));
+            // From the files, before any run: a build too old for the engine never writes a version line.
+            try {
+                File game = new File(gi.getGamePath());
+                line(sb, "game data", com.oxydroid.game.GameInventory.gameData(new File(game, gi.getDataDirectoryName())));
+            } catch (Throwable t) { line(sb, "game data", "check failed: " + t); }
             // Which SimDLL a launch would run: the first question on every "does not start" report.
             try {
                 File game = new File(gi.getGamePath());

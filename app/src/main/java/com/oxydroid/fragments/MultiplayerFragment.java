@@ -29,7 +29,7 @@ import java.util.List;
  */
 public class MultiplayerFragment extends Fragment {
     private Spinner spInstance;
-    private Switch swCrossplay, swAchievements;
+    private Switch swCrossplay, swAchievements, swPlaytime;
     private View tvNativeOnly;
     private android.widget.TextView tvAchievements;
     private android.widget.Button btnMyAchievements;
@@ -49,6 +49,7 @@ public class MultiplayerFragment extends Fragment {
         spInstance = v.findViewById(R.id.sp_mp_instance);
         swCrossplay = v.findViewById(R.id.sw_crossplay);
         swAchievements = v.findViewById(R.id.sw_steam_achievements);
+        swPlaytime = v.findViewById(R.id.sw_steam_playtime);
         tvNativeOnly = v.findViewById(R.id.tv_mp_native_only);
         tvAchievements = v.findViewById(R.id.tv_achievements_summary);
         btnMyAchievements = v.findViewById(R.id.btn_my_achievements);
@@ -82,6 +83,11 @@ public class MultiplayerFragment extends Fragment {
             GameInstance gi = current();
             if (gi != null) gi.settings().setSteamAchievements(on);
         });
+        swPlaytime.setOnCheckedChangeListener((b, on) -> {
+            if (binding) return;
+            GameInstance gi = current();
+            if (gi != null) gi.settings().setSteamPlaytime(on);
+        });
         refresh();
     }
 
@@ -99,6 +105,8 @@ public class MultiplayerFragment extends Fragment {
         swCrossplay.setEnabled(nativeEngine);
         swAchievements.setChecked(gi != null && gi.settings().isSteamAchievements());
         swAchievements.setEnabled(nativeEngine);
+        swPlaytime.setChecked(gi != null && gi.settings().isSteamPlaytime());
+        swPlaytime.setEnabled(nativeEngine);
         binding = false;
         tvNativeOnly.setVisibility(View.GONE);   // a note about crossplay, which is hidden
         fillAchievements(gi);
@@ -165,9 +173,16 @@ public class MultiplayerFragment extends Fragment {
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }
+        // A remembered Steam sign-in (SteamLogin) needs no form.
+        com.oxydroid.SteamLogin saved = com.oxydroid.SteamLogin.saved(requireContext());
+        if (saved != null) {
+            sync(gi, saved);
+            return;
+        }
         View form = getLayoutInflater().inflate(R.layout.dialog_crossplay_login, null);
         com.google.android.material.textfield.TextInputEditText etUser = form.findViewById(R.id.et_crossplay_user);
         com.google.android.material.textfield.TextInputEditText etPass = form.findViewById(R.id.et_crossplay_pass);
+        android.widget.CheckBox cbRemember = form.findViewById(R.id.cb_crossplay_remember);
         String lastLogin = com.oxydroid.LauncherPreferences.requireSingleton().getSteamLoginName();
         etUser.setText(lastLogin);
         if (!lastLogin.isEmpty()) etPass.requestFocus();
@@ -187,13 +202,13 @@ public class MultiplayerFragment extends Fragment {
             }
             com.oxydroid.LauncherPreferences.requireSingleton().setSteamLoginName(user);
             dialog.dismiss();
-            sync(gi, user, pass);
+            sync(gi, com.oxydroid.SteamLogin.credentials(requireContext(), user, pass, cbRemember.isChecked()));
         }));
         dialog.show();
     }
 
     /** The sign-in and the exchange (SteamTicketLogin without a ticket) behind a waiting dialog. */
-    private void sync(GameInstance gi, String user, String pass) {
+    private void sync(GameInstance gi, com.oxydroid.SteamLogin steamLogin) {
         final android.content.Context app = requireContext().getApplicationContext();
         final androidx.appcompat.app.AlertDialog waiting =
                 new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_OxyDroid_Dialog_Buttons)
@@ -202,8 +217,8 @@ public class MultiplayerFragment extends Fragment {
                         .setCancelable(false)
                         .create();
         final com.oxydroid.SteamTicketLogin[] login = new com.oxydroid.SteamTicketLogin[1];
-        login[0] = new com.oxydroid.SteamTicketLogin(user, pass, null,
-                com.oxydroid.game.NativeEngine.steamStatsFile(gi), new com.oxydroid.SteamTicketLogin.Listener() {
+        login[0] = new com.oxydroid.SteamTicketLogin(steamLogin, null,
+                com.oxydroid.game.NativeEngine.steamStatsFile(gi), null, new com.oxydroid.SteamTicketLogin.Listener() {
             @Override
             public java.util.concurrent.CompletableFuture<String> requestSteamGuardCode(boolean prevWrong, String email) {
                 java.util.concurrent.CompletableFuture<String> fut = new java.util.concurrent.CompletableFuture<>();

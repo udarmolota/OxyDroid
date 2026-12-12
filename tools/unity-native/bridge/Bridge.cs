@@ -38,6 +38,7 @@ namespace OxyDroid
             ApplyLauncherSettings();
             RestartPatch.Install();
             ModsEnable.Install();
+            HttpsProbe.Start();   // diagnostic for the Klei servers (issue #6)
             try
             {
                 s_State = GetGameStatePointer();

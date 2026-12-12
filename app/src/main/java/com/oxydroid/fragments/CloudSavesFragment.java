@@ -20,7 +20,6 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
 import com.oxydroid.AppStorage;
 import com.oxydroid.R;
 import com.oxydroid.SteamCloudSpike;
@@ -55,7 +54,7 @@ public class CloudSavesFragment extends Fragment {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
 
-    private TextInputEditText etUser, etPass;
+    private SteamLoginPanel steamLogin;
     private Spinner spInstance;
     private Button btnGo;
     private TextView goNote, log;
@@ -75,8 +74,7 @@ public class CloudSavesFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        etUser = view.findViewById(R.id.et_cloud_user);
-        etPass = view.findViewById(R.id.et_cloud_pass);
+        steamLogin = new SteamLoginPanel(view);   // the same account as the game download (SteamLogin)
         spInstance = view.findViewById(R.id.sp_cloud_instance);
         btnGo = view.findViewById(R.id.btn_cloud_go);
         goNote = view.findViewById(R.id.tv_cloud_go_note);
@@ -109,6 +107,18 @@ public class CloudSavesFragment extends Fragment {
         btnGo.setOnClickListener(v -> onGo());
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (steamLogin != null) steamLogin.refresh();   // the other screen may have remembered or forgotten one
+    }
+
+    @Override
+    public void onDestroyView() {
+        steamLogin = null;
+        super.onDestroyView();
+    }
+
     private GameInstance chosenInstance() {
         int pos = spInstance.getSelectedItemPosition();
         return (pos >= 1 && pos <= instances.size()) ? instances.get(pos - 1) : null;
@@ -139,11 +149,13 @@ public class CloudSavesFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.choose_instance_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        String u = text(etUser), p = text(etPass);
-        if (u.isEmpty() || p.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.cloud_saves_need_login, Toast.LENGTH_SHORT).show();
+        if (!pullDirection) {
+            // The colonies are picked first, offline; the sign-in is taken when they are sent.
+            chooseColoniesThenPush(gi);
             return;
         }
+        com.oxydroid.SteamLogin login = steamLogin.takeLogin();
+        if (login == null) return;
         busy(true);
         log.setText("");
         if (pullDirection) {
@@ -152,11 +164,8 @@ public class CloudSavesFragment extends Fragment {
             File colonies = new File(new File(AppStorage.requireSingleton().getInstanceDir(gi.getName()),
                     com.oxydroid.game.GameDescriptor.ONI.userDataDirectory()), "save_files");
             appendLog(getString(R.string.cloud_saves_log_connecting));
-            new Thread(SteamCloudSpike.forPullColonies(u, p, APP_ID, colonies, new Callbacks()),
+            new Thread(SteamCloudSpike.forPullColonies(login, APP_ID, colonies, new Callbacks()),
                     "CloudSavesPull").start();
-        } else {
-            busy(false);
-            chooseColoniesThenPush(gi, u, p);
         }
     }
 
@@ -194,7 +203,7 @@ public class CloudSavesFragment extends Fragment {
     }
 
     /** Pick the colonies to send (offline, before signing in), then send them. */
-    private void chooseColoniesThenPush(GameInstance gi, String user, String pass) {
+    private void chooseColoniesThenPush(GameInstance gi) {
         final List<File> colonies = localColonies(gi);
         if (colonies.isEmpty()) {
             Toast.makeText(requireContext(), R.string.cloud_saves_push_none, Toast.LENGTH_SHORT).show();
@@ -218,11 +227,13 @@ public class CloudSavesFragment extends Fragment {
                 .setPositiveButton(R.string.cloud_saves_push, (d, w) -> {
                     List<File> picked = new ArrayList<>();
                     for (int i = 0; i < checked.length; i++) if (checked[i]) picked.add(colonies.get(i));
-                    if (picked.isEmpty()) return;
+                    if (picked.isEmpty() || steamLogin == null) return;
+                    com.oxydroid.SteamLogin login = steamLogin.takeLogin();
+                    if (login == null) return;
                     busy(true);
                     log.setText("");
                     appendLog(getString(R.string.cloud_saves_log_connecting));
-                    new Thread(SteamCloudSpike.forPushColonies(user, pass, APP_ID, picked, new Callbacks()),
+                    new Thread(SteamCloudSpike.forPushColonies(login, APP_ID, picked, new Callbacks()),
                             "CloudSavesPush").start();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -543,6 +554,10 @@ public class CloudSavesFragment extends Fragment {
     }
 
     private void busy(boolean b) {
+        if (steamLogin != null) {
+            steamLogin.setEnabled(!b);
+            if (!b) steamLogin.refresh();   // "Remember" may have saved the account just now
+        }
         if (!isAdded()) return;
         progress.setVisibility(b ? View.VISIBLE : View.GONE);
         btnGo.setEnabled(!b);
@@ -552,10 +567,6 @@ public class CloudSavesFragment extends Fragment {
         android.content.Context appCtx = requireContext().getApplicationContext();
         if (b) com.oxydroid.DownloadKeepAliveService.start(appCtx, getString(R.string.cloud_saves_keepalive));
         else com.oxydroid.DownloadKeepAliveService.stop(appCtx);
-    }
-
-    private String text(TextInputEditText e) {
-        return e.getText() == null ? "" : e.getText().toString().trim();
     }
 
     /** Day/month/year and the time, the same in every language: 24/11/26 19:16. */
