@@ -596,7 +596,7 @@
     <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
     <string name="card_steam_playtime">Время игры в Steam</string>
     <string name="steam_playtime_label">Засчитывать время игры в Steam</string>
-    <string name="steam_playtime_hint">При запуске игры вы остаётесь подключены к Steam, время сессии синхронизируется со Steam.</string>
+    <string name="steam_playtime_hint">При запуске игры вы остаётесь подключены к Steam, время сессии синхронизируется со Steam. Игра также входит в свой аккаунт Klei (кладовая, награды Klei Rewards).</string>
     <string name="steam_playtime_keepalive">Сессия Steam для подсчёта времени</string>
     <string name="steam_session_remember">Запомнить вход в Steam</string>
     <string name="steam_session_account_label">Сохранённый аккаунт Steam:</string>

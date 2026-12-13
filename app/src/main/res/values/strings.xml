@@ -618,7 +618,7 @@ In the cloud: %2$s
     <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
     <string name="card_steam_playtime">Steam playtime</string>
     <string name="steam_playtime_label">Count playtime in Steam</string>
-    <string name="steam_playtime_hint">While the game runs you stay connected to Steam, and the session time is synced to Steam.</string>
+    <string name="steam_playtime_hint">While the game runs you stay connected to Steam, and the session time is synced to Steam. The game also signs in to its Klei account (Supply Closet, Klei Rewards).</string>
     <string name="steam_playtime_keepalive">Steam session for playtime</string>
     <string name="steam_session_remember">Remember Steam sign-in</string>
     <string name="steam_session_account_label">Saved Steam account:</string>

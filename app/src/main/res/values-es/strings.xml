@@ -601,7 +601,7 @@ En la nube: %2$s
     <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
     <string name="card_steam_playtime">Tiempo de juego en Steam</string>
     <string name="steam_playtime_label">Contar el tiempo de juego en Steam</string>
-    <string name="steam_playtime_hint">Mientras juegas sigues conectado a Steam y el tiempo de sesión se sincroniza con Steam.</string>
+    <string name="steam_playtime_hint">Mientras juegas sigues conectado a Steam y el tiempo de sesión se sincroniza con Steam. El juego también inicia sesión en su cuenta de Klei (armario de suministros, Klei Rewards).</string>
     <string name="steam_playtime_keepalive">Sesión de Steam para el tiempo de juego</string>
     <string name="steam_session_remember">Recordar el inicio de sesión de Steam</string>
     <string name="steam_session_account_label">Cuenta de Steam guardada:</string>

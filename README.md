@@ -28,6 +28,8 @@ graphics, sound, mods and DLC.
   and see the game build each mod is made for. New mods switch on by themselves
 - ✔️ **Steam Cloud saves** — get your PC colonies onto the phone and send them back
 - ✔️ **Steam achievements** — kept on the phone and synced with your account
+- ✔️ **Steam playtime and Klei account** — one switch: Steam counts your hours, and the game signs
+  in to its Klei account (Supply Closet, Klei Rewards)
 - ✔️ **Touch controls** — one finger uses the tool, two fingers move the map, a pinch zooms, a long
   press is a right click
 - ✔️ **Editable on-screen controls** — buttons, sticks and a touchpad, with an editor for your own
@@ -84,6 +86,7 @@ does not help much when the CPU is the limit.
 - [x] Native Oxygen Not Included on ARM64 Android
 - [x] Touch controls and an on-screen controls editor
 - [x] Steam download, Steam Cloud saves, Steam achievements
+- [x] Steam playtime and Klei account sign-in
 - [x] Mali and other GPUs without PC texture formats
 - [x] Copies without the macOS simulation file (emulated simulation)
 - [x] DLC
@@ -97,8 +100,9 @@ does not help much when the CPU is the limit.
 
 Download OxyDroid only from the [Releases page](https://github.com/udarmolota/OxyDroid/releases).
 Copies from other sites may be changed, and OxyDroid asks for your **Steam login** (to download the
-game and DLC, for Steam Cloud and for achievements). The real app uses it only to sign in to Steam and
-never stores it. Repacked launchers are not supported.
+game and DLC, for Steam Cloud, achievements, playtime and the Klei account). The real app uses it only
+to sign in to Steam and never stores your password; with **Remember Steam sign-in** ticked it keeps
+the Steam session on the phone, encrypted. Repacked launchers are not supported.
 
 Releases are signed with my own key. Certificate fingerprint (SHA-256):
 

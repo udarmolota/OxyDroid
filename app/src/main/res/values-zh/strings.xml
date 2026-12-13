@@ -581,7 +581,7 @@
     <!-- Remembered Steam sign-in (SteamLogin) and Steam playtime (SteamTicketLogin) -->
     <string name="card_steam_playtime">Steam 游戏时间</string>
     <string name="steam_playtime_label">在 Steam 中统计游戏时间</string>
-    <string name="steam_playtime_hint">游戏运行时会保持与 Steam 的连接，游戏时长会同步到 Steam。</string>
+    <string name="steam_playtime_hint">游戏运行时会保持与 Steam 的连接，游戏时长会同步到 Steam。游戏还会登录它的 Klei 账户（补给柜、Klei Rewards）。</string>
     <string name="steam_playtime_keepalive">用于统计游戏时间的 Steam 会话</string>
     <string name="steam_session_remember">记住 Steam 登录</string>
     <string name="steam_session_account_label">已保存的 Steam 账户：</string>
