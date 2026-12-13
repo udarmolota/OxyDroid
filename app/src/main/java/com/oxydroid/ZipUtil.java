@@ -21,26 +21,45 @@ public final class ZipUtil {
 
     /** Zip the entire contents of {@code srcDir} into {@code destZip} (entries relative to srcDir). */
     public static void zipDir(File srcDir, File destZip) throws IOException {
+        zipDir(srcDir, destZip, null);
+    }
+
+    /**
+     * As above, with the top-level file {@code first} (if present) as the archive's first entry: a
+     * reader going through the ZIP as a stream finds it without inflating everything before it.
+     */
+    public static void zipDir(File srcDir, File destZip, String first) throws IOException {
         File parent = destZip.getParentFile();
         if (parent != null) parent.mkdirs();
         try (ZipOutputStream zos = new ZipOutputStream(
                 new BufferedOutputStream(new FileOutputStream(destZip)))) {
-            addEntries(srcDir, srcDir, zos);
+            File head = first != null ? new File(srcDir, first) : null;
+            if (head != null && head.isFile()) {
+                zos.putNextEntry(new ZipEntry(first));
+                try (InputStream in = new FileInputStream(head)) {
+                    copy(in, zos);
+                }
+                zos.closeEntry();
+            } else {
+                head = null;
+            }
+            addEntries(srcDir, srcDir, zos, head);
         }
     }
 
-    private static void addEntries(File root, File current, ZipOutputStream zos) throws IOException {
+    private static void addEntries(File root, File current, ZipOutputStream zos, File skip) throws IOException {
         File[] kids = current.listFiles();
         if (kids == null) return;
         for (File f : kids) {
             // Skip DepotDownloader's bookkeeping dir — not part of the content.
             if (f.isDirectory() && f.getName().equals(".DepotDownloader")) continue;
+            if (f.equals(skip)) continue;   // already written first
             String rel = root.toURI().relativize(f.toURI()).getPath();  // forward-slash relative path
             if (f.isDirectory()) {
                 if (!rel.endsWith("/")) rel += "/";
                 zos.putNextEntry(new ZipEntry(rel));
                 zos.closeEntry();
-                addEntries(root, f, zos);
+                addEntries(root, f, zos, skip);
             } else {
                 zos.putNextEntry(new ZipEntry(rel));
                 try (InputStream in = new FileInputStream(f)) {

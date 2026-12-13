@@ -552,7 +552,7 @@ En la nube: %2$s
     <string name="native_engine_preparing_note">El primer inicio de una instancia tarda unos segundos más.</string>
     <string name="native_engine_already_starting">El juego ya se está iniciando</string>
     <string name="download_tab_dlc">DLC</string>
-    <string name="download_dlc_note">Descarga los DLC de tu cuenta de Steam en un ZIP en Download/OxyDroid. Después añádelo a una instancia con el juego: ahora o más tarde a una nueva. Inicia sesión arriba, como para descargar el juego.</string>
+    <string name="download_dlc_note">Descarga los DLC que elijas entre los de tu cuenta de Steam en un ZIP en Download/OxyDroid: tras iniciar sesión, una lista pregunta cuáles. Después añádelo a una instancia con el juego: ahora o más tarde a una nueva. La descarga del juego no incluye DLC.</string>
     <string name="download_dlc_instance_hint">Instancia</string>
     <string name="download_dlc_start">Descargar mis DLC</string>
     <string name="download_dlc_no_game">Esta instancia aún no tiene el juego</string>
@@ -615,4 +615,10 @@ En la nube: %2$s
     <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
     <string name="old_game_title">Esta versión del juego es demasiado antigua</string>
     <string name="old_game_message">%1$s tiene una versión antigua de Oxygen Not Included, anterior a %2$s (Unity %3$s). OxyDroid ejecuta %2$s (marzo de 2026) y posteriores: entonces el juego pasó a un motor Unity más nuevo y las versiones anteriores no pueden iniciarse.\n\nConsigue la versión actual: en la página Juego con tu cuenta de Steam, o con Steam en un PC sin rama beta (Propiedades → Betas → Ninguna). Luego vuelve a importarla.</string>
+
+    <!-- DLC choice after the Steam sign-in (DownloadFragment.chooseDlcs) -->
+    <string name="download_dlc_pick_title">¿Qué DLC descargar?</string>
+    <string name="download_dlc_pick_go">Descargar</string>
+    <string name="download_dlc_installing_of">Añadiendo el DLC… %1$d de %2$d MB</string>
+    <string name="download_dlc_installing_mb">Añadiendo el DLC… %1$d MB</string>
 </resources>

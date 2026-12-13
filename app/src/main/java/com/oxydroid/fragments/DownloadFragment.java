@@ -270,7 +270,16 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
         new Thread(() -> {
             String msg;
             try {
-                List<Integer> ids = com.oxydroid.game.DlcZip.install(appCtx, zip, gi);
+                List<Integer> ids = com.oxydroid.game.DlcZip.install(appCtx, zip, gi, (done, total) ->
+                        mainH.post(() -> {
+                            try {
+                                wait.setMessage(total > 0
+                                        ? appCtx.getString(R.string.download_dlc_installing_of, done >> 20, total >> 20)
+                                        : appCtx.getString(R.string.download_dlc_installing_mb, done >> 20));
+                            } catch (RuntimeException ignored) {
+                                // the dialog's window is gone
+                            }
+                        }));
                 msg = appCtx.getString(R.string.download_dlc_added, gi.getName(), ids.toString());
             } catch (Exception e) {
                 msg = appCtx.getString(R.string.download_dlc_failed, e.getMessage());
@@ -522,6 +531,30 @@ public class DownloadFragment extends Fragment implements SteamDownloadState.Vie
                     .setView(etCode)
                     .setCancelable(false)
                     .setPositiveButton("OK", (d, w) -> fut.complete(etCode.getText().toString().trim()))
+                    .show();
+        });
+        return fut;
+    }
+
+    /** Which owned DLCs to download: a list with nothing ticked; Cancel or nothing ticked = none. */
+    @Override
+    public CompletableFuture<java.util.Set<Integer>> chooseDlcs(java.util.List<Integer> owned) {
+        final CompletableFuture<java.util.Set<Integer>> fut = new CompletableFuture<>();
+        mainH.post(() -> {
+            if (!isAdded()) { fut.complete(java.util.Collections.emptySet()); return; }
+            String[] names = new String[owned.size()];
+            boolean[] checked = new boolean[owned.size()];
+            for (int i = 0; i < names.length; i++) names[i] = SteamDownloadSpike.dlcName(owned.get(i));
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
+                    .setTitle(R.string.download_dlc_pick_title)
+                    .setMultiChoiceItems(names, checked, (d, which, on) -> checked[which] = on)
+                    .setCancelable(false)
+                    .setPositiveButton(R.string.download_dlc_pick_go, (d, w) -> {
+                        java.util.Set<Integer> chosen = new java.util.TreeSet<>();
+                        for (int i = 0; i < checked.length; i++) if (checked[i]) chosen.add(owned.get(i));
+                        fut.complete(chosen);
+                    })
+                    .setNegativeButton(android.R.string.cancel, (d, w) -> fut.complete(java.util.Collections.emptySet()))
                     .show();
         });
         return fut;

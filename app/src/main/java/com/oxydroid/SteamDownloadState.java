@@ -30,6 +30,8 @@ public final class SteamDownloadState
         void onPercent(int percent, boolean indeterminate);
         void onFinished(String message);
         CompletableFuture<String> requestSteamGuardCode(boolean previousWrong, String email);
+        /** The DLC choice window (SteamDownloadSpike.Listener.chooseDlcs). */
+        CompletableFuture<java.util.Set<Integer>> chooseDlcs(java.util.List<Integer> owned);
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -156,6 +158,14 @@ public final class SteamDownloadState
         View v = this.view;
         if (v != null) return v.requestSteamGuardCode(previousWrong, email);
         return CompletableFuture.completedFuture("");
+    }
+
+    @Override
+    public CompletableFuture<java.util.Set<Integer>> chooseDlcs(java.util.List<Integer> owned) {
+        View v = this.view;
+        if (v != null) return v.chooseDlcs(owned);
+        // The screen is gone: download nothing rather than everything.
+        return CompletableFuture.completedFuture(java.util.Collections.emptySet());
     }
 
     public static boolean isError(String m) {

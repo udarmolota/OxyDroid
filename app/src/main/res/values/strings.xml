@@ -569,7 +569,7 @@ In the cloud: %2$s
     <string name="native_engine_preparing_note">The first launch of an instance takes a few seconds longer.</string>
     <string name="native_engine_already_starting">The game is already starting</string>
     <string name="download_tab_dlc">DLC</string>
-    <string name="download_dlc_note">Downloads the DLCs your Steam account owns into a ZIP in Download/OxyDroid. Then add it to an instance that has the game: now, or later for a new instance. Sign in above as for the game download.</string>
+    <string name="download_dlc_note">Downloads the DLCs you choose from those your Steam account owns into a ZIP in Download/OxyDroid: after the sign-in a list asks which. Then add it to an instance that has the game: now, or later for a new instance. The game download itself takes no DLC.</string>
     <string name="download_dlc_instance_hint">Instance</string>
     <string name="download_dlc_start">Download my DLCs</string>
     <string name="download_dlc_no_game">This instance has no game yet</string>
@@ -632,4 +632,10 @@ In the cloud: %2$s
     <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
     <string name="old_game_title">This game version is too old</string>
     <string name="old_game_message">%1$s has an old version of Oxygen Not Included, older than %2$s (Unity %3$s). OxyDroid runs %2$s (March 2026) and newer: the game moved to a newer Unity engine then, and older versions cannot start.\n\nGet the current version: on the Game page with your Steam account, or with Steam on a PC without a beta branch (Properties → Betas → None). Then import it again.</string>
+
+    <!-- DLC choice after the Steam sign-in (DownloadFragment.chooseDlcs) -->
+    <string name="download_dlc_pick_title">Which DLCs to download?</string>
+    <string name="download_dlc_pick_go">Download</string>
+    <string name="download_dlc_installing_of">Adding the DLC… %1$d of %2$d MB</string>
+    <string name="download_dlc_installing_mb">Adding the DLC… %1$d MB</string>
 </resources>

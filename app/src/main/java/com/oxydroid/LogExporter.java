@@ -170,6 +170,14 @@ public final class LogExporter {
                 File f = e.getValue();
                 if (f == null || !f.isFile()) continue;
                 zos.putNextEntry(new ZipEntry(e.getKey()));
+                if (e.getKey().startsWith("Player")) {
+                    // The game logs its Steam session ticket in full when the Klei sign-in fails
+                    // ("for ticket=1400..."): a credential, kept out of a report shared on GitHub.
+                    r.bytes += copyHidingTickets(f, zos);
+                    zos.closeEntry();
+                    r.items.add(e.getKey());
+                    continue;
+                }
                 try (FileInputStream in = new FileInputStream(f)) {
                     long[] cap = caps.get(e.getKey());
                     long len = f.length();
@@ -390,6 +398,22 @@ public final class LogExporter {
         sb.append(key);
         for (int i = key.length(); i < 15; i++) sb.append(' ');
         sb.append(": ").append(value).append((char) 10);
+    }
+
+    private static final java.util.regex.Pattern TICKET = java.util.regex.Pattern.compile("(ticket=)[0-9A-Fa-f]{16,}");
+
+    /** A text log into the zip line by line, with hex Steam tickets replaced; returns the bytes written. */
+    private static long copyHidingTickets(File f, ZipOutputStream zos) throws java.io.IOException {
+        long done = 0;
+        try (java.io.BufferedReader in = new java.io.BufferedReader(
+                new java.io.InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null; ) {
+                byte[] b = (TICKET.matcher(line).replaceAll("$1<hidden>") + "\n").getBytes(StandardCharsets.UTF_8);
+                zos.write(b);
+                done += b.length;
+            }
+        }
+        return done;
     }
 
     /** Copy at most {@code max} bytes of {@code in} into the zip; returns the bytes written. */

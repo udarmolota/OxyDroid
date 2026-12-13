@@ -710,8 +710,27 @@ public class LauncherFragment extends Fragment {
      * app's process for that time (and while the player is away approving in Steam Mobile). With
      * achievements on, the same sign-in sends the new ones first.
      */
+    /**
+     * The launcher's Steam session for the game (SteamTicketLogin), one at a time: every sign-in uses
+     * the same login id, so a second one makes Steam end the first, and the ticket the game holds
+     * from it stops being valid (seen 2026-12-13: the launcher screen was recreated during the
+     * sign-in, a second tap signed in again, Klei answered E_INVALID_TICKET). Static: the screen may
+     * be recreated meanwhile.
+     */
+    private static volatile com.oxydroid.SteamTicketLogin steamSession;
+    /** A sign-in before a launch is under way (until it is ready, fails or is cancelled). */
+    private static volatile boolean steamSigningIn;
+
     private void runCrossplaySignIn(GameInstance gi, com.oxydroid.SteamLogin steamLogin) {
         android.content.Context app = requireContext().getApplicationContext();
+        if (steamSigningIn) {
+            android.widget.Toast.makeText(app, R.string.native_engine_already_starting, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // The session of an earlier launch (held for a few minutes after the game): end it first.
+        com.oxydroid.SteamTicketLogin previous = steamSession;
+        if (previous != null) previous.cancel();
+        steamSigningIn = true;
         boolean playtime = gi.settings().isSteamPlaytime();
         // Playtime: the game runs in its own process (":unity"); the Steam session follows it.
         java.util.function.BooleanSupplier gameRunning = playtime ? () -> nativeGameRunning(app) : null;
@@ -721,9 +740,11 @@ public class LauncherFragment extends Fragment {
                         .setMessage(R.string.crossplay_step_connect)
                         .setCancelable(false)
                         .create();
-        com.oxydroid.SteamTicketLogin[] login = new com.oxydroid.SteamTicketLogin[1];
+        final com.oxydroid.SteamTicketLogin[] login = new com.oxydroid.SteamTicketLogin[1];
+        // With playtime the game also gets a session ticket and the real SteamID and name (the
+        // libsteam_api stand-in): the game signs in to its Klei account with them (GetAuthSessionTicket).
         login[0] = new com.oxydroid.SteamTicketLogin(steamLogin,
-                gi.settings().isCrossplay() ? com.oxydroid.game.NativeEngine.steamTicketFile(gi) : null,
+                gi.settings().isCrossplay() || playtime ? com.oxydroid.game.NativeEngine.steamTicketFile(gi) : null,
                 gi.settings().isSteamAchievements() ? com.oxydroid.game.NativeEngine.steamStatsFile(gi) : null,
                 gameRunning,
                 new com.oxydroid.SteamTicketLogin.Listener() {
@@ -757,6 +778,7 @@ public class LauncherFragment extends Fragment {
 
             @Override
             public void onReady(com.oxydroid.SteamTicketLogin.Result result) {
+                steamSigningIn = false;
                 mainHandler.post(() -> {
                     // The achievements result stays in the sign-in window for a moment before the game
                     // starts: a toast went unseen under the starting game.
@@ -779,6 +801,7 @@ public class LauncherFragment extends Fragment {
 
             @Override
             public void onFailed(String message) {
+                steamSigningIn = false;
                 mainHandler.post(() -> {
                     waiting.dismiss();
                     if (!isAdded()) return;
@@ -792,17 +815,20 @@ public class LauncherFragment extends Fragment {
         });
         waiting.setButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL, getString(R.string.crossplay_play_offline), (d, w) -> {
             login[0].cancel();
+            steamSigningIn = false;
             launchNativeEngine(app, gi, null);
         });
         waiting.setButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE, getString(android.R.string.cancel),
-                (d, w) -> login[0].cancel());
+                (d, w) -> { login[0].cancel(); steamSigningIn = false; });
         waiting.show();
         com.oxydroid.DownloadKeepAliveService.start(app, app.getString(
                 playtime ? R.string.steam_playtime_keepalive : R.string.crossplay_keepalive));
+        steamSession = login[0];
         new Thread(() -> {
             try {
                 login[0].run();
             } finally {
+                if (steamSession == login[0]) steamSession = null;
                 com.oxydroid.DownloadKeepAliveService.stop(app);
             }
         }, "CrossplaySignIn").start();

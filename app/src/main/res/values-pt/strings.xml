@@ -554,7 +554,7 @@ Na nuvem: %2$s
     <string name="native_engine_preparing_note">A primeira execução de uma instância leva alguns segundos a mais.</string>
     <string name="native_engine_already_starting">O jogo já está iniciando</string>
     <string name="download_tab_dlc">DLC</string>
-    <string name="download_dlc_note">Baixa os DLCs da sua conta Steam para um ZIP em Download/OxyDroid. Depois adicione-o a uma instância com o jogo: agora ou mais tarde a uma nova. Entre acima, como para baixar o jogo.</string>
+    <string name="download_dlc_note">Baixa os DLCs que você escolher entre os da sua conta Steam para um ZIP em Download/OxyDroid: depois do login, uma lista pergunta quais. Depois adicione-o a uma instância com o jogo: agora ou mais tarde a uma nova. O download do jogo não inclui DLCs.</string>
     <string name="download_dlc_instance_hint">Instância</string>
     <string name="download_dlc_start">Baixar meus DLCs</string>
     <string name="download_dlc_no_game">Esta instância ainda não tem o jogo</string>
@@ -617,4 +617,10 @@ Na nuvem: %2$s
     <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
     <string name="old_game_title">Esta versão do jogo é antiga demais</string>
     <string name="old_game_message">%1$s tem uma versão antiga de Oxygen Not Included, anterior à %2$s (Unity %3$s). O OxyDroid roda a %2$s (março de 2026) e mais recentes: nessa versão o jogo passou para um motor Unity mais novo, e as versões antigas não conseguem iniciar.\n\nBaixe a versão atual: na página Jogo com sua conta Steam, ou com a Steam no PC sem ramo beta (Propriedades → Betas → Nenhum). Depois importe de novo.</string>
+
+    <!-- DLC choice after the Steam sign-in (DownloadFragment.chooseDlcs) -->
+    <string name="download_dlc_pick_title">Quais DLCs baixar?</string>
+    <string name="download_dlc_pick_go">Baixar</string>
+    <string name="download_dlc_installing_of">Adicionando o DLC… %1$d de %2$d MB</string>
+    <string name="download_dlc_installing_mb">Adicionando o DLC… %1$d MB</string>
 </resources>

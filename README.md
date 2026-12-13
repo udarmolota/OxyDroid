@@ -117,9 +117,10 @@ version. Older versions, from before the game moved to Unity 6, cannot start: in
 game on no beta branch. The launcher checks this before a launch.
 
 **From Steam, inside the launcher.** Sign in with your Steam account on the **Game** page. The
-launcher fetches the Linux build of the game and the one file it needs from the macOS build, and the
-**DLC** tab fetches the DLC you own. The sign-in is approved in the Steam Mobile app, so Steam Guard
-must be turned on there; Steam Guard codes are not supported. Your password goes to Steam only and is
+launcher fetches the Linux build of the game and the one file it needs from the macOS build. The
+**DLC** tab fetches the DLC you own, the ones you tick in a list (the game download takes none). The
+sign-in is approved in the Steam Mobile app, so Steam Guard must be turned on there; Steam Guard
+codes are not supported. Your password goes to Steam only and is
 never stored.
 
 **From GOG, inside the launcher.** Side menu → **Download ONI**. GOG has the Linux build only, so the

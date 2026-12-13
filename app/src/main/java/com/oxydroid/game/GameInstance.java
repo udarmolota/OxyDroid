@@ -177,8 +177,13 @@ public class GameInstance {
 
     /** The DLCs of this instance (see DLC_LIST); empty when none were downloaded. */
     public java.util.List<Integer> dlcs() {
+        return readDlcList(new File(getGamePath()));
+    }
+
+    /** The DLC list (DLC_LIST) of a game folder; empty when there is none. */
+    public static java.util.List<Integer> readDlcList(File gameDir) {
         java.util.List<Integer> out = new ArrayList<>();
-        File f = new File(getGamePath(), DLC_LIST);
+        File f = new File(gameDir, DLC_LIST);
         if (!f.isFile()) return out;
         try {
             for (String line : new String(java.nio.file.Files.readAllBytes(f.toPath()),

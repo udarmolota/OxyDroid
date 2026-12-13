@@ -532,7 +532,7 @@
     <string name="native_engine_preparing_note">实例的首次启动会多花几秒。</string>
     <string name="native_engine_already_starting">游戏已经在启动中</string>
     <string name="download_tab_dlc">DLC</string>
-    <string name="download_dlc_note">把你的 Steam 账户拥有的 DLC 下载成 ZIP，保存在 Download/OxyDroid。然后把它添加到已经装有游戏的实例里：现在添加，或以后新建实例时再添加。登录方式与游戏下载相同。</string>
+    <string name="download_dlc_note">从你的 Steam 账户拥有的 DLC 中下载你选择的那些，打包成 ZIP 保存在 Download/OxyDroid：登录后会出现列表让你选择。然后把它添加到已经装有游戏的实例里：现在添加，或以后新建实例时再添加。下载游戏本身不包含 DLC。</string>
     <string name="download_dlc_instance_hint">实例</string>
     <string name="download_dlc_start">下载我的 DLC</string>
     <string name="download_dlc_no_game">此实例还没有游戏</string>
@@ -595,4 +595,10 @@
     <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
     <string name="old_game_title">游戏版本过旧</string>
     <string name="old_game_message">%1$s 中的缺氧（Oxygen Not Included）版本过旧，早于 %2$s（Unity %3$s）。OxyDroid 支持 %2$s（2026 年 3 月）及更新版本：游戏从那时起改用新版 Unity 引擎，旧版本无法启动。\n\n请获取最新版本：在“游戏”页面用 Steam 账户下载，或在电脑上的 Steam 中不使用测试版分支（属性 → 测试版 → 无），然后重新导入。</string>
+
+    <!-- DLC choice after the Steam sign-in (DownloadFragment.chooseDlcs) -->
+    <string name="download_dlc_pick_title">要下载哪些 DLC？</string>
+    <string name="download_dlc_pick_go">下载</string>
+    <string name="download_dlc_installing_of">正在添加 DLC… %1$d / %2$d MB</string>
+    <string name="download_dlc_installing_mb">正在添加 DLC… %1$d MB</string>
 </resources>

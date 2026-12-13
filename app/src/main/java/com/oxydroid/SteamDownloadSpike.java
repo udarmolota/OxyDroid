@@ -113,6 +113,30 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         default void onPercent(int percent) {}
         /** Terminal message (success or error). */
         void onDone(String message);
+        /**
+         * DLC tab: which of the DLCs the account owns to download (the player's choice; nothing is
+         * taken by default). Default: all of them, for listeners without a screen.
+         */
+        default CompletableFuture<java.util.Set<Integer>> chooseDlcs(List<Integer> owned) {
+            return CompletableFuture.completedFuture(new java.util.TreeSet<>(owned));
+        }
+    }
+
+    /** Oxygen Not Included's DLCs by Steam app id, for the choice window; a newer one shows by its id. */
+    private static final java.util.Map<Integer, String> DLC_NAMES = new java.util.LinkedHashMap<>();
+    static {
+        DLC_NAMES.put(1452490, "Spaced Out!");
+        DLC_NAMES.put(2952300, "The Frosty Planet Pack");
+        DLC_NAMES.put(3302470, "The Bionic Booster Pack");
+        DLC_NAMES.put(3655420, "The Prehistoric Planet Pack");
+        DLC_NAMES.put(4310080, "The Aquatic Planet Pack");
+        DLC_NAMES.put(4157740, "Neutronium Cosmetics Pack");
+        DLC_NAMES.put(5315880, "Classic Critter Cosmetics Pack");
+    }
+
+    public static String dlcName(int appId) {
+        String name = DLC_NAMES.get(appId);
+        return name != null ? name : "DLC " + appId;
     }
 
     // Chunks in flight. The wall clock of a depot download is CDN round-trips, not disk or CPU, so a
@@ -893,7 +917,33 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
             com.oxydroid.game.GameInstance.writeDlcList(outDir, dlcs);
             return "none on this account";
         }
-        progress("DLCs on this account: " + dlcs + ".");
+        if (!dlcOnly) {
+            // The game download takes no DLC: they come from the DLC tab, chosen there. Only an
+            // instance updated in place keeps the DLCs it has, at the game's new build.
+            dlcs.retainAll(com.oxydroid.game.GameInstance.readDlcList(outDir));
+            if (dlcs.isEmpty()) {
+                progress("DLCs: none with the game (the DLC tab downloads them).");
+                com.oxydroid.game.GameInstance.writeDlcList(outDir, dlcs);
+                return "none";
+            }
+            progress("DLCs already in this instance, updated with the game: " + dlcs + ".");
+        } else {
+            progress("DLCs on this account: " + dlcs + ".");
+            java.util.Set<Integer> chosen;
+            try {
+                chosen = listener.chooseDlcs(new ArrayList<>(dlcs)).get();
+            } catch (Exception e) {
+                chosen = java.util.Collections.emptySet();
+            }
+            if (!running) return "cancelled";
+            dlcs.retainAll(chosen == null ? java.util.Collections.<Integer>emptySet() : chosen);
+            if (dlcs.isEmpty()) {
+                progress("No DLC chosen.");
+                com.oxydroid.game.GameInstance.writeDlcList(outDir, dlcs);   // not an older run's list
+                return "none chosen";
+            }
+            progress("Chosen: " + dlcs + ".");
+        }
 
         java.util.Set<Integer> ready = new java.util.TreeSet<>(dlcs);
         KeyValue depots = app.get("depots");
@@ -959,7 +1009,8 @@ public class SteamDownloadSpike implements Runnable, IDownloadListener, Cancella
         File zip = new File(storage.getDownloadsDir(), name.toString());
         try {
             progress("Packing the DLC copy: " + zip.getAbsolutePath());
-            ZipUtil.zipDir(workDir, zip);
+            // The DLC list first: DlcZip.install reads it before the content (a stream has no index).
+            ZipUtil.zipDir(workDir, zip, com.oxydroid.game.GameInstance.DLC_LIST);
             storage.publishToMediaIndex(zip, "application/zip");
             lastDlcZip = zip;
             progress("DLC copy saved: " + zip.getName() + " (" + (zip.length() / (1024 * 1024)) + " MB).");

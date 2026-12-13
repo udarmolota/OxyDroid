@@ -117,8 +117,13 @@ public class SteamTicketLogin implements Runnable {
             manager.subscribe(ConnectedCallback.class, cb -> onConnected());
             manager.subscribe(DisconnectedCallback.class, cb -> {
                 if (!started) fail("Steam: connection lost");
+                if (running && !cancelled) Log.i(TAG, "Steam disconnected" + (cb.isUserInitiated() ? " (by us)" : ""));
                 running = false;
             });
+            // Why Steam ended the session, e.g. LoggedInElsewhere: another sign-in with the same
+            // login id (a second launch) replaced this one, and its ticket stops being valid.
+            manager.subscribe(in.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOffCallback.class,
+                    cb -> Log.i(TAG, "Steam logged this session off: " + cb.getResult()));
             manager.subscribe(LoggedOnCallback.class, this::onLoggedOn);
             manager.subscribe(AccountInfoCallback.class, cb -> {
                 persona = cb.getPersonaName();
@@ -193,6 +198,10 @@ public class SteamTicketLogin implements Runnable {
                 return;
             }
             listener.onProgress("ticket");
+            // Playing the game first: a session ticket is for an app the account is in, and a
+            // game server (Klei's accounts) checks it with Steam. holdForPlaytime keeps it so.
+            SteamStatsSync.setPlaying(steamClient, true);
+            Thread.sleep(1000);
             SteamAuthTicket tickets = steamClient.getHandler(SteamAuthTicket.class);
             ticket = tickets.getAuthSessionTicket(GAME).get(30, TimeUnit.SECONDS);
             writeTicket(ticket.getTicket());

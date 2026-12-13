@@ -412,7 +412,8 @@ public class InstanceSettings {
 
     // Steam playtime (native engine): with this on, every launch signs in to Steam and keeps the
     // session marked as playing Oxygen Not Included while the game runs, so Steam counts the hours
-    // (SteamTicketLogin). Off by default: it needs a Steam sign-in at each launch, or a saved one.
+    // (SteamTicketLogin). The game also gets a session ticket and the real SteamID, for its Klei
+    // account. Off by default: it needs a Steam sign-in at each launch, or a saved one.
     public boolean isSteamPlaytime() {
         return p.getBoolean(pfx + "steam_playtime", false);
     }

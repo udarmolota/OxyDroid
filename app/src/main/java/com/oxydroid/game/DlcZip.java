@@ -29,50 +29,120 @@ public final class DlcZip {
 
     private DlcZip() {}
 
+    /** Progress of an install: bytes written so far, of {@code total} (-1 when unknown). */
+    public interface Progress {
+        void onProgress(long done, long total);
+    }
+
     /** Adds the DLC ZIP at {@code uri} to {@code gi}; returns the DLC ids it brought. */
     public static List<Integer> install(Context context, Uri uri, GameInstance gi) throws IOException {
-        // First pass: is it a DLC ZIP at all, and which DLCs.
-        List<Integer> ids = null;
-        try (ZipInputStream zin = open(context, uri)) {
-            for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
-                if (!e.isDirectory() && name(e).equals(GameInstance.DLC_LIST)) {
-                    ids = parseIds(readAll(zin));
-                    break;
-                }
-            }
-        }
-        if (ids == null || ids.isEmpty())
-            throw new IOException("this is not a DLC ZIP from OxyDroid (it has no " + GameInstance.DLC_LIST + ")");
+        return install(context, uri, gi, null);
+    }
 
+    /**
+     * As above, telling {@code progress} (any thread) how far it is. A ZIP on the phone's storage
+     * (file:// — the DLC download's own) is read through its index: the DLC list straight away, and
+     * the total size known. Anything else (a picked document) goes as a stream: the list must come
+     * before the content is unpacked, which it does first in the launcher's own ZIPs; an older ZIP
+     * with the list further in costs a pass over what comes before it.
+     */
+    public static List<Integer> install(Context context, Uri uri, GameInstance gi, Progress progress) throws IOException {
+        long start = android.os.SystemClock.elapsedRealtime();
         File gameDir = new File(gi.getGamePath());
         String root = gameDir.getCanonicalPath() + File.separator;
-        byte[] buf = new byte[1 << 16];
-        List<String> written = new ArrayList<>();
-        try (ZipInputStream zin = open(context, uri)) {
-            for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
-                String rel = name(e);
-                if (rel.isEmpty() || rel.equals(GameInstance.DLC_LIST) || rel.equals(GameInstance.DLC_FILES)) continue;
-                File out = new File(gameDir, rel);
-                if (!out.getCanonicalPath().startsWith(root)) throw new IOException("unsafe entry " + rel);
-                if (e.isDirectory()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    out.mkdirs();
-                    continue;
+        Sink sink = new Sink(gameDir, root, progress);
+        List<Integer> ids;
+        if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+            try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(uri.getPath())) {
+                ZipEntry list = zf.getEntry(GameInstance.DLC_LIST);
+                ids = list == null ? null : parseIds(readAll(zf.getInputStream(list)));
+                checkIds(ids);
+                long total = 0;
+                for (java.util.Enumeration<? extends ZipEntry> en = zf.entries(); en.hasMoreElements(); ) {
+                    long size = en.nextElement().getSize();
+                    if (size > 0) total += size;
                 }
-                File parent = out.getParentFile();
-                if (parent != null && !parent.isDirectory() && !parent.mkdirs())
-                    throw new IOException("cannot create " + parent);
-                try (OutputStream os = new FileOutputStream(out)) {
-                    for (int n; (n = zin.read(buf)) > 0; ) os.write(buf, 0, n);
+                sink.total = total;
+                for (java.util.Enumeration<? extends ZipEntry> en = zf.entries(); en.hasMoreElements(); ) {
+                    ZipEntry e = en.nextElement();
+                    if (sink.wants(e)) try (InputStream in = zf.getInputStream(e)) { sink.write(e, in); }
                 }
-                written.add(rel);
+            }
+        } else {
+            // First pass: is it a DLC ZIP at all, and which DLCs (the first entry in our own ZIPs).
+            ids = null;
+            try (ZipInputStream zin = open(context, uri)) {
+                for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
+                    if (!e.isDirectory() && name(e).equals(GameInstance.DLC_LIST)) {
+                        ids = parseIds(readAll(zin));
+                        break;
+                    }
+                }
+            }
+            checkIds(ids);
+            try (ZipInputStream zin = open(context, uri)) {
+                for (ZipEntry e; (e = zin.getNextEntry()) != null; )
+                    if (sink.wants(e)) sink.write(e, zin);
             }
         }
-        GameInstance.addDlcFiles(gameDir, written);
+        GameInstance.addDlcFiles(gameDir, sink.written);
         TreeSet<Integer> all = new TreeSet<>(gi.dlcs());
         all.addAll(ids);
         GameInstance.writeDlcList(gameDir, all);
+        android.util.Log.i("OxyDroid/DlcZip", "DLC " + ids + " added to " + gi.getName() + ": "
+                + sink.written.size() + " files, " + (sink.done >> 20) + " MB in "
+                + (android.os.SystemClock.elapsedRealtime() - start) / 1000.0 + " s ("
+                + ("file".equals(uri.getScheme()) ? "indexed" : "stream") + ")");
         return ids;
+    }
+
+    private static void checkIds(List<Integer> ids) throws IOException {
+        if (ids == null || ids.isEmpty())
+            throw new IOException("this is not a DLC ZIP from OxyDroid (it has no " + GameInstance.DLC_LIST + ")");
+    }
+
+    /** Writes the entries into the game folder, counting bytes for the progress. */
+    private static final class Sink {
+        final File gameDir;
+        final String root;
+        final Progress progress;
+        final byte[] buf = new byte[1 << 16];
+        final List<String> written = new ArrayList<>();
+        long total = -1, done, reported;
+
+        Sink(File gameDir, String root, Progress progress) {
+            this.gameDir = gameDir; this.root = root; this.progress = progress;
+        }
+
+        boolean wants(ZipEntry e) {
+            String rel = name(e);
+            return !rel.isEmpty() && !rel.equals(GameInstance.DLC_LIST) && !rel.equals(GameInstance.DLC_FILES);
+        }
+
+        void write(ZipEntry e, InputStream in) throws IOException {
+            String rel = name(e);
+            File out = new File(gameDir, rel);
+            if (!out.getCanonicalPath().startsWith(root)) throw new IOException("unsafe entry " + rel);
+            if (e.isDirectory()) {
+                //noinspection ResultOfMethodCallIgnored
+                out.mkdirs();
+                return;
+            }
+            File parent = out.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs())
+                throw new IOException("cannot create " + parent);
+            try (OutputStream os = new FileOutputStream(out)) {
+                for (int n; (n = in.read(buf)) > 0; ) {
+                    os.write(buf, 0, n);
+                    done += n;
+                    if (progress != null && done - reported >= (4 << 20)) {
+                        reported = done;
+                        progress.onProgress(done, total);
+                    }
+                }
+            }
+            written.add(rel);
+        }
     }
 
     /**

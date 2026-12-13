@@ -547,7 +547,7 @@
     <string name="native_engine_preparing_note">Первый запуск экземпляра занимает на несколько секунд дольше.</string>
     <string name="native_engine_already_starting">Игра уже запускается</string>
     <string name="download_tab_dlc">DLC</string>
-    <string name="download_dlc_note">Скачивает DLC, купленные на твоём аккаунте Steam, в ZIP в Download/OxyDroid. Потом добавь его в экземпляр с игрой: сразу или позже в новый экземпляр. Войди выше, как для скачивания игры.</string>
+    <string name="download_dlc_note">Скачивает DLC, которые ты выберешь из купленных на твоём аккаунте Steam, в ZIP в Download/OxyDroid: после входа появится список. Потом добавь его в экземпляр с игрой: сразу или позже в новый экземпляр. Скачивание игры само DLC не берёт.</string>
     <string name="download_dlc_instance_hint">Экземпляр</string>
     <string name="download_dlc_start">Скачать мои DLC</string>
     <string name="download_dlc_no_game">В этом экземпляре ещё нет игры</string>
@@ -610,4 +610,10 @@
     <!-- A game version older than the native engine runs (GameInventory.MIN_GAME_VERSION) -->
     <string name="old_game_title">Слишком старая версия игры</string>
     <string name="old_game_message">В %1$s старая версия Oxygen Not Included, старше %2$s (Unity %3$s). OxyDroid запускает %2$s (март 2026) и новее: тогда игра перешла на новый движок Unity, и старые версии запуститься не могут.\n\nСкачайте актуальную версию: на странице «Игра» со своим аккаунтом Steam или в Steam на ПК без бета-ветки (Свойства → Бета-версии → Нет). Потом импортируйте её заново.</string>
+
+    <!-- DLC choice after the Steam sign-in (DownloadFragment.chooseDlcs) -->
+    <string name="download_dlc_pick_title">Какие DLC скачать?</string>
+    <string name="download_dlc_pick_go">Скачать</string>
+    <string name="download_dlc_installing_of">Добавляю DLC… %1$d из %2$d МБ</string>
+    <string name="download_dlc_installing_mb">Добавляю DLC… %1$d МБ</string>
 </resources>
