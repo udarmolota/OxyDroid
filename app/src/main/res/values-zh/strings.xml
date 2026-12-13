@@ -601,4 +601,6 @@
     <string name="download_dlc_pick_go">下载</string>
     <string name="download_dlc_installing_of">正在添加 DLC… %1$d / %2$d MB</string>
     <string name="download_dlc_installing_mb">正在添加 DLC… %1$d MB</string>
+    <string name="release_notes_title" translatable="false">%1$s 版本新内容</string>
+    <string name="release_notes_body" translatable="false"><b>– 你的 Klei 账户和补给柜</b>\n游戏会登录你的 Klei 账户，补给柜中会出现你的物品。开启方法：侧边菜单 → Steam 成就 → 在 Steam 中统计游戏时间（Steam 也会记录你的游戏时长）。\n\n<b>– 记住 Steam 登录</b>\n只需登录一次：下载、Steam 云存档和成就都不再要求登录。\n\n<b>– 选择 DLC</b>\nDLC 页会询问要下载哪些，添加 DLC 也快了很多。\n\n<b>– 可以关闭眼冒金星（Spaced Out）</b>\n主菜单中游戏自带的开关现在可以使用了。\n\n游戏需要 U58（2026 年 3 月）或更新版本：旧版本启动前启动器会提示。中文翻译和 wiki 由 Yizutt 提供。\n\n遇到问题？侧边菜单 → 报告问题。</string>
 </resources>
